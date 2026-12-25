@@ -70,7 +70,7 @@ export function useSpace() {
 // group = the open group (null = Personal). Keyed by the space in its layout, so a new space starts fresh.
 export default function SpaceProvider({ group, children }) {
   // the view of the page in the children slot (stays put under an intercepted overlay), see AppProvider
-  const { me, groups, username, addIntent, clearIntent, setStats, view, go, route } = useApp()
+  const { me, groups, username, addIntent, clearIntent, setStats, view, go, route, rememberSpace } = useApp()
   // last time's journal for this person + space, shown at once while the fresh copy loads
   const spaceKey = group?.id || 'personal'
   const [snap] = useState(() => loadJournal(store, me, spaceKey))
@@ -80,7 +80,7 @@ export default function SpaceProvider({ group, children }) {
   const [loading, setLoading] = useState(!snap)
   const [netErr, setNetErr] = useState('')          // the last refresh failed (offline etc.)
   const [editing, setEditing] = useState(null)     // place being edited
-  const [wishPrefill, setWishPrefill] = useState(null)   // a shared place to add to Want to try
+  const [wishing, setWishing] = useState(null)     // Want to try form: {} (add), { prefill } (shared place) or { item } (edit)
   const [creating, setCreating] = useState(null)   // {} or { prefill, wishId } or { billFile }
   const [sharing, setSharing] = useState(null)     // { place, dish } being added to a group
   const [addingDish, setAddingDish] = useState(null)
@@ -123,6 +123,14 @@ export default function SpaceProvider({ group, children }) {
       undo: () => { setNotice(null); load() },
       fail: err => showAlert({ title: `Couldn’t delete “${p.name}”`, message: /fetch|network/i.test(err.message || '') ? 'No connection. It’s back in your journal; try again when you’re online.' : err.message }),
     }).then(ok => { if (ok) load() })                // fresh copy for the next app start
+  }
+  // a form saved into another space (its Save to chips): say where it went, with a way there
+  function savedElsewhere(r, wish) {
+    const to = r?.target ?? (group?.id || '')
+    if (to === (group?.id || '')) return
+    const g = groups.find(x => x.id === to)
+    setNotice({ text: `Saved to ${wish ? 'Want to try in ' : ''}${g ? g.name : 'Personal'}`, ms: 5000, action: 'Open',
+      onAction: () => { rememberSpace(to || 'personal'); router.push(viewHref(wish ? 'wishlist' : 'journal', to || null), { scroll: false }) } })
   }
   const [priceOpen, setPriceOpen] = useState(false)
   const [sheetTab, setSheetTab] = useState(null)   // phones: the filter sheet, opened on this section
@@ -219,7 +227,8 @@ export default function SpaceProvider({ group, children }) {
     else if (addIntent.tool === 'picker') setPicking(true)
     else if (addIntent.tool === 'filters') { if (window.matchMedia?.('(max-width: 1023.98px)').matches) setSheetTab('cat') }
     else if (addIntent.prefill) setCreating({ prefill: addIntent.prefill })
-    else if (addIntent.wishPrefill) setWishPrefill(addIntent.wishPrefill)
+    else if (addIntent.wishPrefill) setWishing({ prefill: addIntent.wishPrefill })
+    else if (addIntent.wish) setWishing({})
     else setCreating({ billFile: addIntent.file || null, voice: !!addIntent.voice })
     clearIntent()
   }, [addIntent])
@@ -249,6 +258,7 @@ export default function SpaceProvider({ group, children }) {
   const searching = q.trim().length > 0
   const priceLabel = priceOn ? `Under ₹${maxPrice}` : 'Price'
   const cities = opts('city')
+  const areaPool = useMemo(() => [...places, ...wishlist], [places, wishlist])   // the forms' area suggestions
   const nActive = activeFilterCount(filters, scale.cap)
 
   const value = {
@@ -262,7 +272,7 @@ export default function SpaceProvider({ group, children }) {
     // the place sheet
     openId, openPlace, closePlace,
     // forms and overlays
-    setEditing, setCreating, setSharing, setAddingDish, setPicking, setAsking, setFixing, wishPrefill, setWishPrefill, deletePlace,
+    setEditing, setCreating, setSharing, setAddingDish, setPicking, setAsking, setFixing, setWishing, deletePlace,
     notify: setNotice,
   }
 
@@ -353,10 +363,17 @@ export default function SpaceProvider({ group, children }) {
             setCreating(null)
             setEditing({ ...p, dishes: mergeSpokenDishes(rows, said) })
           }}
-          cities={opts('city')} groups={groups} defaultGroupId={group?.id || ''}
+          cities={opts('city')} areas={areaPool} groups={groups} defaultGroupId={group?.id || ''}
           onClose={() => { setEditing(null); setCreating(null) }}
-          onSaved={() => { setEditing(null); setCreating(null); load() }}
+          onSaved={r => { setEditing(null); setCreating(null); load(); savedElsewhere(r) }}
           onDelete={deletePlace} />
+      )}
+
+      {wishing && (
+        <PlaceForm wish key={wishing.item?.id || 'new-wish'} me={me} place={wishing.item || null} prefill={wishing.prefill}
+          knownPlaces={places} knownWishes={wishlist} cities={opts('city')} areas={areaPool} groups={groups} defaultGroupId={group?.id || ''}
+          onClose={() => setWishing(null)}
+          onSaved={r => { setWishing(null); load(); savedElsewhere(r, true) }} />
       )}
     </div>
     </SpaceContext.Provider>

@@ -2,11 +2,13 @@
 
 /* BiteMark design system (2026-10-26 revamp).
    Colours come from the logo: deep cloche green for brand + actions, saffron for the add button and
-   highlights. Saffron never carries small text (too low contrast on white); green does. */
+   highlights. Saffron never carries small text (too low contrast on white); green does.
+   On a saffron fill, text is dark brown (--on-accent-text, 5.8:1); white fails for text (3.05:1) and
+   is kept only for the + icon in light mode (icons need 3:1). */
 :root{
-  --bg:#f5f6f4; --surface:#fff; --surface-2:#fafbfa; --ink:#17201c; --mute:#5f6b66; --faint:#8a948f; --line:#e6e9e7;
+  --bg:#f5f6f4; --surface:#fff; --surface-2:#fafbfa; --ink:#17201c; --mute:#5f6b66; --faint:#68736e; --line:#e6e9e7;
   --pri:#1d6b4f; --pri-d:#16573f; --on-pri:#fff; --pri-soft:#e7f2ec;
-  --accent:#f26b1d; --accent-ink:#a8460c; --accent-soft:#fff1e8;
+  --accent:#f26b1d; --accent-ink:#a8460c; --accent-soft:#fff1e8; --on-accent:#fff; --on-accent-text:#2b1205;
   --soft:#eef3f0; --head:#f0f3f1; --dish:#fafbfa;
   --star:#e8a33d; --star-off:#dde2df; --ok:#1d7a4f; --okbg:#e5f4ec; --bad:#c2410c; --errbg:#fdf1eb;
   --glass:#ffffffe0; --glow:#e9efeb; --sk1:#eceeed; --sk2:#f7f8f7;
@@ -16,9 +18,9 @@
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0e1311; --surface:#161c19; --surface-2:#1a211e; --ink:#e8eeeb; --mute:#9aa8a1; --faint:#748079; --line:#26302b;
+  --bg:#0e1311; --surface:#161c19; --surface-2:#1a211e; --ink:#e8eeeb; --mute:#9aa8a1; --faint:#87938c; --line:#26302b;
   --pri:#4fbf8f; --pri-d:#6fd1a6; --on-pri:#08130e; --pri-soft:#173126;
-  --accent:#ff7a2e; --accent-ink:#ffa46b; --accent-soft:#2c1c12;
+  --accent:#ff7a2e; --accent-ink:#ffa46b; --accent-soft:#2c1c12; --on-accent:#2b1205;
   --soft:#1b2420; --head:#18201c; --dish:#131916;
   --star:#f0b44c; --star-off:#323d37; --ok:#5fcf98; --okbg:#173126; --bad:#f08a5d; --errbg:#2e1d17;
   --glass:#161c19e6; --glow:#1b2420; --sk1:#1b221f; --sk2:#232c28;
@@ -72,21 +74,26 @@ select.input{-webkit-appearance:none;appearance:none;padding-right:40px;
   transition:transform .15s var(--ease),box-shadow .2s,background .2s,border-color .2s}
 .btn:active{transform:scale(.97)}
 .btn-pri{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
-.btn-pri:hover:not(:disabled){background:var(--pri-d);border-color:var(--pri-d)}
-.btn-accent{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent)}
-.btn:disabled{opacity:.6;cursor:wait}
-.btn:hover:not(:disabled){border-color:var(--pri);box-shadow:var(--sh-2)}
+@media (hover:hover){.btn-pri:hover:not(:disabled){background:var(--pri-d);border-color:var(--pri-d)}}
+/* tonal: the suggested next step inside a section (Find on Google Maps, then Paste link). Filled
+   .btn-pri stays for the one main action of a screen, such as Save. */
+.btn-tonal{background:var(--pri-soft);border-color:transparent;color:var(--pri)}
+@media (hover:hover){.btn-tonal:hover:not(:disabled){border-color:var(--pri)}}
+.btn-accent{background:var(--accent);border-color:var(--accent);color:var(--on-accent-text);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn[aria-busy=true]{cursor:progress}
+@media (hover:hover){.btn:hover:not(:disabled){border-color:var(--pri);box-shadow:var(--sh-2)}}
 button:not(:disabled),[role=button],select,label[for]{cursor:pointer}
 .tbtn{padding:4px 9px;margin:-4px -9px;border-radius:8px;cursor:pointer;background:transparent;transition:background .18s,transform .15s}
-.tbtn:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+@media (hover:hover){.tbtn:hover{background:color-mix(in srgb,currentColor 12%,transparent)}}
 .tbtn:active{transform:scale(.95)}
 .ghost{transition:background .18s}
-.ghost:hover,.menu-item:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+@media (hover:hover){.ghost:hover,.menu-item:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}}
 
 .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;font:inherit;font-size:13.5px;font-weight:600;
   border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap;
   transition:background .18s,border-color .18s,color .18s,transform .15s var(--ease)}
-.chip:hover{border-color:var(--pri)}
+@media (hover:hover){.chip:hover{border-color:var(--pri)}}
 .chip:active{transform:scale(.95)}
 .chip.on{background:var(--pri-soft);border-color:var(--pri);color:var(--pri)}
 .chip:disabled{opacity:.5;cursor:not-allowed;transform:none;border-color:var(--line)}
@@ -104,6 +111,14 @@ button:not(:disabled),[role=button],select,label[for]{cursor:pointer}
   box-shadow:0 1px 3px #0003;transition:transform .25s var(--spring)}
 .switch.on{background:var(--pri)}
 .switch.on::after{transform:translateX(16px)}
+/* Icon-only buttons (close, edit, remove): a 36 px circle that answers taps over 44 px (Apple's
+   minimum; WCAG 2.2 AA asks 24). Text links (+ Add another dish, Remove dish) get the same reach
+   with .hit. Both grow only the tap area, never the layout. */
+/* (unlayered rules beat Tailwind utilities, so these set only what they must: no font, margin or padding) */
+.iconbtn{position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:999px}
+.hit{position:relative}
+.iconbtn::after,.hit::after{content:"";position:absolute;inset:-4px}
+.hit::after{inset:-6px -8px}   /* (no more: Remove dish sits 8 px under the comment box) */
 .noscroll{scrollbar-width:none}.noscroll::-webkit-scrollbar{display:none}
 
 /* ---------- app shell ---------- */
@@ -120,7 +135,7 @@ button:not(:disabled),[role=button],select,label[for]{cursor:pointer}
 .navbtn.on{color:var(--pri)}
 .navbtn.on svg{transform:translateY(-1px) scale(1.08)}
 .navplus{justify-self:center;margin-top:-26px;width:58px;height:58px;border-radius:20px;border:0;display:grid;place-items:center;
-  background:var(--accent);color:#fff;box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 45%,transparent);
+  background:var(--accent);color:var(--on-accent);box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 45%,transparent);
   transition:transform .2s var(--spring),border-radius .2s}
 .navplus:active{transform:scale(.92)}
 .navplus.open{transform:rotate(45deg);border-radius:50%}
@@ -136,7 +151,7 @@ button:not(:disabled),[role=button],select,label[for]{cursor:pointer}
 .side-h{margin:18px 10px 6px;font-size:11.5px;font-weight:700;color:var(--faint);letter-spacing:.04em}
 .side-item{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border:0;border-radius:11px;background:none;font:inherit;
   font-size:14.5px;font-weight:500;color:var(--ink);text-align:left;transition:background .15s,color .15s}
-.side-item:hover{background:var(--soft)}
+@media (hover:hover){.side-item:hover{background:var(--soft)}}
 .side-item.on{background:var(--pri-soft);color:var(--pri);font-weight:700}
 .side-item .count{margin-left:auto;font-size:12px;font-weight:700;color:var(--faint)}
 /* the nav items are links (real routes): no long-press link preview or drag, like the old buttons */
@@ -156,7 +171,7 @@ a.navbtn,a.side-item,a.quick,a[role=tab]{-webkit-touch-callout:none;-webkit-user
 @media (min-width:1680px){.place-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pcard{display:flex;gap:14px;width:100%;padding:14px;text-align:left;font:inherit;color:inherit;background:var(--surface);
   border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh-1);transition:transform .2s var(--ease),box-shadow .2s,border-color .2s}
-.pcard:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:color-mix(in srgb,var(--pri) 30%,var(--line))}
+@media (hover:hover){.pcard:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:color-mix(in srgb,var(--pri) 30%,var(--line))}}
 .pcard:active{transform:scale(.985)}
 .mono{flex:none;display:grid;place-items:center;border-radius:14px;color:#fff;font-weight:800;letter-spacing:-.02em}
 .lovetag{display:inline-flex;align-items:center;gap:4px;flex:none;padding:3px 8px;border-radius:8px;font-size:12.5px;font-weight:700;background:var(--okbg);color:var(--ok);line-height:1.3}
@@ -164,7 +179,7 @@ a.navbtn,a.side-item,a.quick,a[role=tab]{-webkit-touch-callout:none;-webkit-user
 .must{color:var(--accent-ink);font-weight:600}
 .quick{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);
   font:inherit;color:inherit;text-align:left;box-shadow:var(--sh-1);transition:transform .18s var(--ease),box-shadow .2s}
-.quick:hover{box-shadow:var(--sh-2)}.quick:active{transform:scale(.97)}
+@media (hover:hover){.quick:hover{box-shadow:var(--sh-2)}}.quick:active{transform:scale(.97)}
 .qicon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none}
 
 /* ---------- overlays: bottom sheet on phones, right drawer / centred dialog on laptops ---------- */
@@ -181,7 +196,7 @@ a.navbtn,a.side-item,a.quick,a[role=tab]{-webkit-touch-callout:none;-webkit-user
 @media (min-width:1024px){.actsheet{position:absolute;left:auto;right:0;bottom:auto;top:calc(100% + 8px);width:320px;transform-origin:top right}}
 .actrow{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border:0;border-radius:14px;background:none;font:inherit;color:var(--ink);
   text-align:left;transition:background .15s}
-.actrow:hover{background:var(--soft)}
+@media (hover:hover){.actrow:hover{background:var(--soft)}}
 .actrow:active{transform:scale(.98)}
 
 /* ---------- login ---------- */
@@ -230,12 +245,13 @@ a.navbtn,a.side-item,a.quick,a[role=tab]{-webkit-touch-callout:none;-webkit-user
 .wcard.out{animation:out .18s var(--ease) forwards}
 .wnote{margin:8px 0 0;padding:2px 0 2px 10px;border-left:3px solid var(--accent-soft);font-size:13.5px;color:var(--mute)}
 :root[data-theme="dark"] .wnote{border-left-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.wtry{margin:8px 0 0;font-size:13.5px;line-height:1.45}
 
 /* "Removed · Undo" */
 .toast{position:fixed;z-index:44;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;
   justify-content:space-between;gap:12px;padding:12px 8px 12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);
   font-size:14px;font-weight:500;box-shadow:var(--sh-3);animation:popup .24s var(--spring) both}
-.toast-act{flex:none;padding:6px 12px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;
+.toast-act{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:700;
   color:color-mix(in srgb,var(--pri) 55%,var(--bg))}
 .toast-act:active{transform:scale(.95)}
 @media (min-width:1024px){.toast{left:auto;right:32px;bottom:28px;width:360px}}
@@ -355,7 +371,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 /* an address line that opens Google Maps */
 .mapswhere{display:inline-flex;align-items:center;gap:4px;color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);
   text-underline-offset:3px;border-radius:6px;transition:color .15s}
-.mapswhere:hover{color:var(--pri)}
+@media (hover:hover){.mapswhere:hover{color:var(--pri)}}
 
 /* place details: action buttons keep their label on one line (the row wraps instead) */
 .detail-actions .btn{white-space:nowrap}
@@ -374,11 +390,11 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 /* a little wiggle on the trash can, once, when a delete is asked */
 .dlg-icon.danger svg{animation:dlgshake .4s .25s ease both}
 .btn-danger{background:var(--bad);border-color:var(--bad);color:#fff}
-.btn-danger:hover:not(:disabled){filter:brightness(.95);border-color:var(--bad)}
+@media (hover:hover){.btn-danger:hover:not(:disabled){filter:brightness(.95);border-color:var(--bad)}}
 :root[data-theme="dark"] .btn-danger{color:#1a0d07}
 /* a gentle "leave without saving": the theme's error tint, not a solid red (that is for deletes) */
 .btn-danger-soft{background:var(--errbg);border-color:transparent;color:var(--bad)}
-.btn-danger-soft:hover:not(:disabled){border-color:var(--bad)}
+@media (hover:hover){.btn-danger-soft:hover:not(:disabled){border-color:var(--bad)}}
 
 /* ---------- the public demo ---------- */
 .demo-try{margin-top:16px}
@@ -450,7 +466,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
   border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-2)}
 .pinpick-results button{display:flex;width:100%;align-items:flex-start;gap:8px;padding:9px 10px;border:0;border-radius:10px;background:none;
   font:inherit;font-size:13.5px;color:var(--ink);text-align:left;cursor:pointer}
-.pinpick-results button:hover,.pinpick-results button:focus-visible{background:var(--soft)}
+.pinpick-results button:focus-visible{background:var(--soft)}@media (hover:hover){.pinpick-results button:hover{background:var(--soft)}}
 .pinpick-results svg{flex:none;margin-top:2px;color:var(--mute)}
 /* Near me (its blue matches the map's "you are here" dot) */
 :root{--near-soft:#e8f0fe;--near-ink:#2557b8}
@@ -522,7 +538,7 @@ button.nearcard-main{cursor:pointer}
 
 /* Near me map: full screen button (top right, clear of the zoom control) and the full-screen state */
 .nearfull{position:absolute;top:10px;right:10px;z-index:500;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--sh-1);cursor:pointer}
-.nearfull:hover{color:var(--pri)}
+@media (hover:hover){.nearfull:hover{color:var(--pri)}}
 .lmap.nearmap-full,.lmap.nearmap-full.nearmap{position:fixed;inset:0;z-index:60;height:auto;margin:0;border-radius:0}
 .nearmap-full .nearfull{top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
 .nearmap-full .leaflet-top{padding-top:env(safe-area-inset-top,0px)}
@@ -540,7 +556,7 @@ button.nearcard-main{cursor:pointer}
 .inst-key{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:8px;background:var(--soft);color:var(--ink);font-weight:600;vertical-align:-3px}
 /* the Install button in the phone top bar */
 .inst-pill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;margin-right:2px;border-radius:999px;background:var(--pri-soft);color:var(--pri);font-size:13.5px;font-weight:700;white-space:nowrap;transition:filter .15s}
-.inst-pill:hover{filter:brightness(.97)}
+@media (hover:hover){.inst-pill:hover{filter:brightness(.97)}}
 /* login screen: a tighter layout on short screens (phones like 360x640 and 375x667, laptops up to
    1280x800) so it never scrolls */
 @media (max-height:800px){
@@ -551,5 +567,5 @@ button.nearcard-main{cursor:pointer}
 }
 /* login screen: the Install button beside Try the demo, clearly green but quieter than Log in */
 .inst-btn-a{background:color-mix(in srgb,var(--pri) 22%,var(--surface));border-color:color-mix(in srgb,var(--pri) 55%,transparent);color:var(--pri-d);font-weight:700}
-.inst-btn-a:hover:not(:disabled){background:color-mix(in srgb,var(--pri) 30%,var(--surface));border-color:var(--pri)}
+@media (hover:hover){.inst-btn-a:hover:not(:disabled){background:color-mix(in srgb,var(--pri) 30%,var(--surface));border-color:var(--pri)}}
 :root[data-theme="dark"] .inst-btn-a{color:var(--pri)}

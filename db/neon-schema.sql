@@ -543,3 +543,92 @@ alter table wishlist drop constraint if exists wishlist_phone_check;
 alter table wishlist add  constraint wishlist_phone_check check (
   phone is null or (length(phone) <= 30 and phone ~ '^\+?[0-9 ()-]+$'
     and length(regexp_replace(phone, '[^0-9]', '', 'g')) between 8 and 15));
+
+-- 11. EXACT LOCATIONS (added 2026-10-28; same as db/migrations/2026-10-30-place-location.sql) -----
+-- loc_source: gps | link | pin | area (automatic, about 1 km). Rows without loc_source are old guesses.
+alter table places   add column if not exists lat double precision;
+alter table places   add column if not exists lng double precision;
+alter table places   add column if not exists loc_source text;
+alter table wishlist add column if not exists lat double precision;
+alter table wishlist add column if not exists lng double precision;
+alter table wishlist add column if not exists loc_source text;
+
+alter table places drop constraint if exists places_location_check;
+alter table places add  constraint places_location_check check (
+  loc_source is null
+  or (loc_source in ('gps', 'link', 'pin', 'area') and lat is not null and lng is not null
+      and lat between -90 and 90 and lng between -180 and 180));
+
+alter table wishlist drop constraint if exists wishlist_location_check;
+alter table wishlist add  constraint wishlist_location_check check (
+  loc_source is null
+  or (loc_source in ('gps', 'link', 'pin', 'area') and lat is not null and lng is not null
+      and lat between -90 and 90 and lng between -180 and 180));
+
+-- 12. DISHES TO TRY (added 2026-12-25; same as db/migrations/2026-12-25-wishlist-try-dishes.sql) --
+-- Want to try entries: a list of { name, price or null }; "We went" turns them into dish rows.
+alter table wishlist add column if not exists try_dishes jsonb not null default '[]'::jsonb;
+
+alter table wishlist drop constraint if exists wishlist_try_dishes_check;
+alter table wishlist add  constraint wishlist_try_dishes_check check (
+  case when jsonb_typeof(try_dishes) = 'array' then
+    jsonb_array_length(try_dishes) <= 50 and octet_length(try_dishes::text) <= 8000
+    and not jsonb_path_exists(try_dishes, '$[*] ? (@.type() != "object" || !(exists(@.name)) || @.name.type() != "string" || @.name == "")')
+    and not jsonb_path_exists(try_dishes, '$[*] ? (exists(@.price) && @.price.type() != "null" && (@.price.type() != "number" || @.price < 0 || @.price > 99999))')
+  else false end);
+
+-- 13. DATA GUARDS (added 2026-12-25; same as db/migrations/2026-12-25-data-guards.sql) -------
+-- size and value caps, and a row keeps who added it and its space / place (keep_row_owner)
+alter table places drop constraint if exists places_text_check;
+alter table places add  constraint places_text_check check (
+  char_length(trim(name)) between 1 and 120 and char_length(coalesce(city, '')) <= 120
+  and char_length(coalesce(area, '')) <= 300 and char_length(coalesce(directions, '')) <= 2000);
+
+alter table dishes drop constraint if exists dishes_values_check;
+alter table dishes add  constraint dishes_values_check check (
+  char_length(trim(name)) between 1 and 200 and char_length(coalesce(note, '')) <= 2000
+  and (price is null or price between 0 and 99999)
+  and (order_again is null or order_again in ('yes', 'maybe', 'no')));
+
+alter table wishlist drop constraint if exists wishlist_text_check;
+alter table wishlist add  constraint wishlist_text_check check (
+  char_length(coalesce(city, '')) <= 120 and char_length(coalesce(area, '')) <= 300
+  and char_length(coalesce(note, '')) <= 1000);
+
+alter table dish_ratings drop constraint if exists dish_ratings_note_check;
+alter table dish_ratings add  constraint dish_ratings_note_check check (char_length(coalesce(note, '')) <= 2000);
+
+-- (80: ensure_profile may use an email's first part, up to 64 characters)
+alter table profiles drop constraint if exists profiles_display_name_check;
+alter table profiles add  constraint profiles_display_name_check check (char_length(coalesce(display_name, '')) <= 80);
+
+-- 2. A row keeps who added it, and its space (places, wishes) or its place (dishes). The update rules
+--    say WHO may edit a row; without this, an edit could also move it: a group place (with the other
+--    members' dishes and ratings) into someone's Personal journal, or a dish under a place its author
+--    can't see. The app never changes these columns; deletes and cascades are not affected.
+create or replace function keep_row_owner() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.user_id is distinct from old.user_id then
+    raise exception 'Who added this can’t be changed' using errcode = '42501';
+  end if;
+  if tg_argv[0] = 'space' then          -- (nested: dishes have no group_id)
+    if new.group_id is distinct from old.group_id then
+      raise exception 'This can’t be moved to another space' using errcode = '42501';
+    end if;
+  elsif tg_argv[0] = 'place' then
+    if new.place_id is distinct from old.place_id then
+      raise exception 'A dish can’t be moved to another place' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_keep_owner on places;
+create trigger trg_keep_owner before update on places for each row execute function keep_row_owner('space');
+drop trigger if exists trg_keep_owner on wishlist;
+create trigger trg_keep_owner before update on wishlist for each row execute function keep_row_owner('space');
+drop trigger if exists trg_keep_owner on dishes;
+create trigger trg_keep_owner before update on dishes for each row execute function keep_row_owner('place');
+
+notify pgrst, 'reload schema';

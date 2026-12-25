@@ -68,7 +68,7 @@ export default function CravingChat({ places, onOpenPlace, onClose }) {
             </p>
             {ml.state === 'loading' && <div className="scanbar mt-2 w-48" aria-hidden="true" />}
           </div>
-          <button onClick={onClose} aria-label="Close" className="ghost grid h-9 w-9 shrink-0 place-items-center rounded-full" style={mute}><Icon name="x" size={18} /></button>
+          <button onClick={onClose} aria-label="Close" className="iconbtn ghost" style={mute}><Icon name="x" size={18} /></button>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" style={{ minHeight: 280 }}>

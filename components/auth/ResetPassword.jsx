@@ -48,13 +48,13 @@ export default function ResetPassword() {
             <p className="mb-2 mt-1 text-sm" style={{ color: 'var(--mute)' }}>At least 6 characters.</p>
             <div className="relative">
               <input type={show ? 'text' : 'password'} required minLength={6} autoComplete="new-password" autoFocus
-                placeholder="New password" value={pw} onChange={e => setPw(e.target.value)} className="input !pr-16" />
-              <button type="button" onClick={() => setShow(!show)} className="tbtn absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold"
+                placeholder="New password" aria-label="New password" value={pw} onChange={e => setPw(e.target.value)} className="input !pr-16" />
+              <button type="button" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'} className="tbtn absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold"
                 style={{ color: 'var(--pri)' }}>{show ? 'Hide' : 'Show'}</button>
             </div>
             <input type={show ? 'text' : 'password'} required minLength={6} autoComplete="new-password"
-              placeholder="Confirm new password" value={pw2} onChange={e => setPw2(e.target.value)} className="input" />
-            {error && <p className="fade rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--errbg)', color: 'var(--bad)' }}>{error}</p>}
+              placeholder="Confirm new password" aria-label="Confirm new password" value={pw2} onChange={e => setPw2(e.target.value)} className="input" />
+            {error && <p role="alert" className="fade rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--errbg)', color: 'var(--bad)' }}>{error}</p>}
             <button disabled={busy} className="btn btn-pri w-full !mt-5">{busy ? 'Please wait…' : 'Update password'}</button>
           </form>
         )}

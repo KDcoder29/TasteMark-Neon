@@ -52,7 +52,10 @@ export default function Groups({ me, groups: allGroups, onClose, onChanged, onOp
     setNames(map)
     setMyName(prev => prev || map[me] || '')
   }
-  useEffect(() => { loadPeople() }, [groups])
+  // keyed on the ids: `groups` is a new array on every render, and loadPeople renders again, so depending
+  // on the array itself re-fetched members and names without end (about 3 times a second) while open
+  const groupIds = groups.map(g => g.id).join()
+  useEffect(() => { loadPeople() }, [groupIds])
 
   const say = (type, text) => setMsg({ type, text })
   // unsaved: a new group's name, an invite code, or your name in groups being edited
@@ -173,7 +176,7 @@ export default function Groups({ me, groups: allGroups, onClose, onChanged, onOp
       <div className="sheet mx-auto my-6 w-[calc(100%-24px)] max-w-xl rounded-3xl p-5 shadow-2xl" style={{ background: 'var(--surface)' }}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">Groups</h2>
-          <button type="button" onClick={close} className="ghost grid h-8 w-8 place-items-center rounded-full" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
+          <button type="button" onClick={close} className="iconbtn ghost" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
         </div>
 
         {/* Tabs */}
@@ -186,7 +189,7 @@ export default function Groups({ me, groups: allGroups, onClose, onChanged, onOp
         </div>
 
         {msg.text && (
-          <p className="fade mb-4 rounded-lg px-3 py-2 text-sm"
+          <p className="fade mb-4 rounded-lg px-3 py-2 text-sm" role={msg.type === 'err' ? 'alert' : 'status'}
             style={msg.type === 'ok' ? { background: 'var(--okbg)', color: 'var(--ok)' }
               : msg.type === 'info' ? { background: 'var(--soft)', color: 'var(--pri)' }
               : { background: 'var(--errbg)', color: 'var(--bad)' }}>{msg.text}</p>
@@ -253,13 +256,13 @@ export default function Groups({ me, groups: allGroups, onClose, onChanged, onOp
                 <div className="mt-4 rounded-xl px-3 py-2.5 text-sm" style={{ background: 'var(--bg)' }}>
                   {editName ? (
                     <form onSubmit={saveName} className="flex gap-2">
-                      <input autoFocus value={myName} maxLength={40} onChange={e => setMyName(e.target.value)} className="input !py-2" />
+                      <input autoFocus value={myName} maxLength={40} onChange={e => setMyName(e.target.value)} aria-label="Your name in groups" className="input !py-2" />
                       <button disabled={busy === 'name'} className="btn !py-2 shrink-0">{busy === 'name' ? '…' : 'Save'}</button>
                     </form>
                   ) : (
                     <div className="flex items-center justify-between gap-2">
                       <span style={mute}>Your name in groups: <b style={{ color: 'var(--ink)' }}>{myName || '…'}</b></span>
-                      <button onClick={() => setEditName(true)} className="text-xs font-semibold" style={{ color: 'var(--pri)' }}>Edit</button>
+                      <button onClick={() => setEditName(true)} className="hit text-xs font-semibold" style={{ color: 'var(--pri)' }} aria-label="Edit your name in groups">Edit</button>
                     </div>
                   )}
                 </div>
@@ -275,7 +278,7 @@ export default function Groups({ me, groups: allGroups, onClose, onChanged, onOp
             const color = tint(g.id)
             return (
               <div>
-                <button onClick={() => setSelectedId(null)} className="mb-3 text-sm font-semibold" style={{ color: 'var(--pri)' }}>‹ All groups</button>
+                <button onClick={() => setSelectedId(null)} className="hit mb-3 text-sm font-semibold" style={{ color: 'var(--pri)' }}>‹ All groups</button>
 
                 <div className="flex items-center gap-3 rounded-2xl p-3" style={{ background: 'var(--head)', borderLeft: `6px solid ${color}` }}>
                   <Avatar text={g.name} color={color} size={48} />
@@ -339,7 +342,7 @@ export default function Groups({ me, groups: allGroups, onClose, onChanged, onOp
               {mode === 'new' ? (
                 <form onSubmit={create}>
                   <label className={label} style={mute}>Group name</label>
-                  <input autoFocus placeholder="e.g. Friends, Family, Office" maxLength={60} value={name}
+                  <input autoFocus placeholder="e.g. Friends, Family, Office" aria-label="Group name" maxLength={60} value={name}
                     onChange={e => setName(e.target.value)} className="input mb-2" />
                   <p className="mb-4 text-xs" style={mute}>You become the owner and get an invite code to share. Entries in a group are visible only to its members.</p>
                   <button disabled={busy === 'create'} className="btn btn-pri w-full">{busy === 'create' ? 'Creating…' : 'Create group'}</button>
@@ -347,7 +350,7 @@ export default function Groups({ me, groups: allGroups, onClose, onChanged, onOp
               ) : (
                 <form onSubmit={join}>
                   <label className={label} style={mute}>Invite code</label>
-                  <input autoFocus placeholder="XXXX-XXXX" value={code} onChange={e => setCode(e.target.value)}
+                  <input autoFocus placeholder="XXXX-XXXX" aria-label="Invite code" value={code} onChange={e => setCode(e.target.value)}
                     className="input mb-2 text-center text-base uppercase tracking-widest" />
                   <p className="mb-4 text-xs" style={mute}>Ask a group member for their 8-character invite code. You'll see the group's shared entries right after joining.</p>
                   <button disabled={busy === 'join'} className="btn btn-pri w-full">{busy === 'join' ? 'Joining…' : 'Join group'}</button>

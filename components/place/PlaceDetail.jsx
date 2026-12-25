@@ -108,7 +108,7 @@ export default function PlaceDetail({ p, me, group, names, isOwner, canEdit, onC
                         <Stars n={d.rating || 0} />
                       </div>
                       <button onClick={() => onShare(d)} title="Add to group" aria-label={`Add ${d.name} to a group`}
-                        className="ghost grid h-9 w-9 place-items-center rounded-full" style={{ color: 'var(--pri)' }}>
+                        className="iconbtn ghost" style={{ color: 'var(--pri)' }}>
                         <Icon name="share" size={17} stroke={2.2} />
                       </button>
                     </div>

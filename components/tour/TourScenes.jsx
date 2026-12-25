@@ -143,7 +143,8 @@ const SCENES = {
       <div className="flex gap-3">
         <span className="mono h-11 w-11 text-lg" style={{ background: '#b8541a' }}>B</span>
         <span className="min-w-0 flex-1"><b className="block">Bajrang Bhajiya</b><span className="text-xs" style={mute}>Nilamber circle, Vadodara</span>
-          <span className="wnote block">Riya says the methi pakoda is a must</span></span>
+          <span className="wnote block">Riya says the methi pakoda is a must</span>
+          <span className="wtry block"><span style={mute}>To try: </span>Methi pakoda<span style={mute}> ₹60</span>, Masala chai</span></span>
       </div>
       <div className="mt-3 flex items-center gap-2">
         <span className="btn btn-pri relative !px-3.5 !py-2 !text-sm"><Icon name="check" size={16} stroke={2.6} /> We went</span>
@@ -151,7 +152,7 @@ const SCENES = {
       </div>
       <Tap x="22%" y="82%" delay={1300} />
       <div className="ts-pop mt-3 rounded-xl px-3 py-2 text-sm font-semibold" style={{ background: 'var(--okbg)', color: 'var(--ok)', ...d(2000) }}>
-        Added to your journal. Now rate what you ate.
+        Added to your journal, with both dishes ready to rate.
       </div>
     </div>
   ),

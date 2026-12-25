@@ -36,7 +36,7 @@ export default function FoodReplay({ frame, total, playing, summary = null, onTo
           <Icon name={playing ? 'pause' : 'play'} size={15} /> {playing ? 'Pause' : 'Resume'}
         </button>
         <button type="button" className="btn !px-3.5 !py-1.5 !text-sm" onClick={onSkip}>Skip</button>
-        <button type="button" className="ghost ml-auto grid h-8 w-8 place-items-center rounded-full" style={{ color: 'var(--mute)' }} onClick={onClose} aria-label="Close the replay"><Icon name="x" size={16} /></button>
+        <button type="button" className="iconbtn ghost ml-auto" style={{ color: 'var(--mute)' }} onClick={onClose} aria-label="Close the replay"><Icon name="x" size={16} /></button>
       </div>
     </div>
   )

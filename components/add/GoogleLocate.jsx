@@ -33,15 +33,18 @@ export default function GoogleLocate({ place, onLink, onBlocked, busy = false, b
   }
 
   const size = big ? '' : '!px-3 !text-sm'
+  // the current step stands out: filled where finding the spot is the screen's job (Fix locations),
+  // tonal inside a form, whose own Save is the main action
+  const step = big ? 'btn-pri' : 'btn-tonal'
   return (
     <div className="glocate">
       <div className="flex gap-2">
         {url
-          ? <a className={`btn ${opened ? '' : 'btn-pri'} flex-[3] whitespace-nowrap ${size}`} href={url} target="_blank" rel="noopener noreferrer" onClick={() => { setOpened(true); setMsg('') }}>
+          ? <a className={`btn ${opened ? '' : step} flex-[3] whitespace-nowrap ${size}`} href={url} target="_blank" rel="noopener noreferrer" onClick={() => { setOpened(true); setMsg('') }}>
               <Icon name="map" size={17} /> {opened ? 'Open Maps again' : 'Find on Google Maps'}
             </a>
           : <span className={`btn flex-[3] ${size}`} aria-disabled="true" style={{ opacity: .55 }}><Icon name="map" size={17} /> Type the name first</span>}
-        <button type="button" className={`btn ${opened ? 'btn-pri' : ''} ${back ? 'glocate-ready' : ''} flex-[2] whitespace-nowrap ${size}`} onClick={paste} disabled={busy}>
+        <button type="button" className={`btn ${opened ? step : ''} ${back ? 'glocate-ready' : ''} flex-[2] whitespace-nowrap ${size}`} onClick={paste} disabled={busy}>
           <Icon name="copy" size={17} /> {busy ? 'Reading…' : 'Paste link'}
         </button>
       </div>

@@ -110,7 +110,7 @@ export function Sheet({ title, onClose, children }) {
         <div className="grabber" />
         <div className="flex items-center justify-between px-5 pb-1 pt-2">
           <h2 className="m-0 text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="ghost grid h-9 w-9 place-items-center rounded-full" style={{ color: 'var(--mute)' }}><Icon name="x" size={18} /></button>
+          <button onClick={onClose} aria-label="Close" className="iconbtn ghost" style={{ color: 'var(--mute)' }}><Icon name="x" size={18} /></button>
         </div>
         <div className="overflow-y-auto px-2 pb-6">{children}</div>
       </div>

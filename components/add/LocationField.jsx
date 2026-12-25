@@ -51,7 +51,7 @@ export function MapSheet({ title = 'Place it on the map', start, place, note: st
       <div className="mapsheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
           <h2 className="m-0 text-lg font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="ghost grid h-9 w-9 place-items-center rounded-full" style={{ color: 'var(--mute)' }}><Icon name="x" size={18} /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="iconbtn ghost" style={{ color: 'var(--mute)' }}><Icon name="x" size={18} /></button>
         </div>
         {guessing
           ? <div className="lmap-msg !static flex-1"><span className="scanbar w-24" aria-hidden="true" /> Opening the map…</div>
@@ -158,7 +158,7 @@ export default function LocationField({ value, onChange, place, onLink }) {
           {value && (
             <p className="m-0 mb-2 flex flex-wrap items-center gap-1.5 text-[13px] font-semibold" style={{ color: 'var(--accent-ink)' }}>
               <Icon name="pin" size={15} /> Placed by its area (≈). For the exact spot:
-              <button type="button" className="tbtn ml-auto text-xs font-semibold" style={{ color: 'var(--bad)' }}
+              <button type="button" className="tbtn !ml-auto text-xs font-semibold" style={{ color: 'var(--bad)' }}
                 onClick={() => { onChange(null); setMsg(null) }}>Remove</button>
             </p>
           )}
