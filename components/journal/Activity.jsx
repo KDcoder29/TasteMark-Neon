@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Avatar, tint, timeAgo } from '@/components/ui/shared'
+import Icon from '@/components/ui/Icons'
+import { sameNamed } from '@/lib/placeRules'
 
 const ICON = { created: '🎉', joined: '👋', dish_added: '🍽️', rated: '⭐', commented: '💬', wish: '🔖', went: '✅', owner: '👑' }
 
@@ -14,13 +16,14 @@ function sentence(a, who) {
     case 'rated': return <><B>{who}</B> rated <B>{a.dish_name}</B> {'★'.repeat(+a.detail || 0)} at <B>{a.place_name}</B></>
     case 'commented': return <><B>{who}</B> commented on <B>{a.dish_name}</B>: “{a.detail}”</>
     case 'wish': return <><B>{who}</B> wants to try <B>{a.place_name}</B></>
-    case 'went': return <><B>{who}</B> visited <B>{a.place_name}</B> from the wishlist</>
+    case 'went': return <><B>{who}</B> visited <B>{a.place_name}</B> from Want to try</>
     case 'owner': return <><B>{who}</B> is now the group owner</>
     default: return <><B>{who}</B> did something</>
   }
 }
 
-export default function Activity({ me, group, names }) {
+// places / onOpen: a line about a place still in the group opens it (the feed stores only its name)
+export default function Activity({ me, group, names, places = [], onOpen }) {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
 
@@ -54,8 +57,13 @@ export default function Activity({ me, group, names }) {
         </div>
       ) : (
         <ul className="rounded-2xl border" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
-          {rows.map((a, i) => (
-            <li key={a.id} className="flex items-start gap-3 px-3.5 py-3" style={i ? { borderTop: '1px solid var(--line)' } : null}>
+          {rows.map((a, i) => {
+            const place = onOpen && a.kind !== 'wish' ? sameNamed(places, a.place_name) : null
+            const Row = place ? 'button' : 'div'
+            return (
+            <li key={a.id} style={i ? { borderTop: '1px solid var(--line)' } : null}>
+              <Row {...(place ? { type: 'button', onClick: () => onOpen(place.id) } : {})}
+                className={`flex w-full items-start gap-3 px-3.5 py-3 text-left ${place ? 'ghost rounded-2xl' : ''}`}>
               <div className="relative">
                 <Avatar text={who(a.user_id)} color={tint(a.user_id || a.id)} size={34} />
                 <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full text-[10px]"
@@ -65,8 +73,11 @@ export default function Activity({ me, group, names }) {
                 <p className="break-words text-sm" style={mute}>{sentence(a, who(a.user_id))}</p>
                 <p className="mt-0.5 text-xs" style={mute}>{timeAgo(a.created_at)}</p>
               </div>
+              {place && <Icon name="chevron" size={16} className="mt-2 shrink-0" style={mute} />}
+              </Row>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

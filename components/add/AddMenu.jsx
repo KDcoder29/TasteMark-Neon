@@ -5,7 +5,7 @@ import { speechSupported } from '@/lib/speech'
 import { useEscape } from '@/hooks/layers'
 
 // What the + button offers: scan a bill (camera on phones), upload a bill photo, say it (voice,
-// where the browser can), or add by hand.
+// where the browser can), add by hand, or save a place to try (Want to try, same form).
 // The bill choices are real file inputs, so the photo is picked in the same tap (phones refuse to
 // open the camera from code that runs later) and handed over with onPick({ file }).
 export default function AddMenu({ onPick, onClose }) {
@@ -51,6 +51,9 @@ export default function AddMenu({ onPick, onClose }) {
         )}
         <button type="button" className="actrow" role="menuitem" onClick={() => onPick({})}>
           {row('pencil', 'var(--pri-soft)', 'var(--pri)', 'Add manually', 'Type in the place and dishes')}
+        </button>
+        <button type="button" className="actrow" role="menuitem" onClick={() => onPick({ wish: true })}>
+          {row('bookmark', 'var(--soft)', 'var(--ink)', 'Save a place to try', 'Heard of a good place? Keep it for later')}
         </button>
       </div>
     </>

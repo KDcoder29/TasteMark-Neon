@@ -23,6 +23,7 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [gone, setGone] = useState(false)          // deleted (the server may still be catching up)
+  const [shownReactions, setShownReactions] = useState(null)   // a tapped reaction, shown before the server answers
   // unsaved: a rating / note not saved yet, a comment being typed, a name or price being edited.
   // Closing the place sheet asks first (scope 'place', see PlaceDetail); Back then carries on.
   const ratingEdited = isChanged({ rate: mine?.rating || 0, again: mine?.order_again || '', note: mine?.note || '' }, { rate, again, note })
@@ -35,7 +36,7 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
 
   const who = uid => (uid === me ? 'You' : names[uid] || 'A member')
   const ratings = d.dish_ratings || []
-  const reactions = d.dish_reactions || []
+  const reactions = shownReactions || d.dish_reactions || []
   const comments = [...(d.dish_comments || [])].sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
   const canAdmin = d.user_id === me || isOwner
   const mute = { color: 'var(--mute)' }
@@ -62,11 +63,17 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
     setRate(0); setAgain(''); setNote('')
   })
 
-  const toggleReaction = emoji => run(async () => {
+  // shown at once (a reaction is small and easy to redo); the reload after the save replaces it,
+  // and a failed save puts the old ones back
+  const toggleReaction = async emoji => {
     const has = reactions.some(r => r.user_id === me && r.emoji === emoji)
-    if (has) ok(await supabase.from('dish_reactions').delete().eq('dish_id', d.id).eq('user_id', me).eq('emoji', emoji))
-    else ok(await supabase.from('dish_reactions').insert({ dish_id: d.id, user_id: me, emoji }))
-  })
+    setShownReactions(has ? reactions.filter(r => !(r.user_id === me && r.emoji === emoji)) : [...reactions, { dish_id: d.id, user_id: me, emoji }])
+    await run(async () => {
+      if (has) ok(await supabase.from('dish_reactions').delete().eq('dish_id', d.id).eq('user_id', me).eq('emoji', emoji))
+      else ok(await supabase.from('dish_reactions').insert({ dish_id: d.id, user_id: me, emoji }))
+    })
+    setShownReactions(null)
+  }
 
   const postComment = e => {
     e?.preventDefault()
@@ -101,7 +108,7 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
   return (
     <div>
       {/* summary row */}
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-start justify-between gap-3 text-left">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-start justify-between gap-3 text-left">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">{d.name}</span>
@@ -159,10 +166,10 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
             <div className="mb-1 text-xs font-medium" style={mute}>{mine ? 'Your rating' : 'Rate this dish'}</div>
             <StarPicker value={rate} onChange={setRate} />
             <div className="mt-1.5"><OrderAgain value={again} onChange={setAgain} /></div>
-            <input value={note} onChange={e => setNote(e.target.value)} placeholder="Your take (optional)" className="input mt-2 !py-2" />
+            <input value={note} onChange={e => setNote(e.target.value)} placeholder="Your take (optional)" aria-label="Your take" className="input mt-2 !py-2" maxLength={2000} />
             <div className="mt-2 flex gap-2">
               <button disabled={busy} onClick={saveRating} className="btn btn-pri !py-2 !text-sm">{busy ? '…' : mine ? 'Update' : 'Save rating'}</button>
-              {mine && <button disabled={busy} onClick={removeRating} className="btn !py-2 !text-sm" style={{ color: 'var(--bad)' }}>Remove mine</button>}
+              {mine && <button disabled={busy} onClick={removeRating} className="btn btn-danger-soft !py-2 !text-sm">Remove mine</button>}
             </div>
           </div>
 
@@ -174,7 +181,8 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
                 const n = reactions.filter(r => r.emoji === e).length
                 const on = reactions.some(r => r.emoji === e && r.user_id === me)
                 return (
-                  <button key={e} disabled={busy} onClick={() => toggleReaction(e)} className={`chip !px-3 ${on ? 'on' : ''}`}>
+                  <button key={e} disabled={busy} onClick={() => toggleReaction(e)} className={`chip !px-3 ${on ? 'on' : ''}`}
+                    aria-pressed={on} aria-label={`React ${e}${n ? `, ${n} so far` : ''}`}>
                     {e}{n > 0 && <span className="ml-1">{n}</span>}
                   </button>
                 )
@@ -194,7 +202,7 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
                     <div className="text-xs" style={mute}>
                       <b style={{ color: 'var(--ink)' }}>{who(c.user_id)}</b> · {timeAgo(c.created_at)}
                       {(c.user_id === me || isOwner) && (
-                        <button onClick={() => deleteComment(c.id)} className="ml-2 font-medium" style={{ color: 'var(--bad)' }}>Delete</button>
+                        <button onClick={() => deleteComment(c.id)} className="hit ml-2 font-medium" style={{ color: 'var(--bad)' }} aria-label="Delete this comment">Delete</button>
                       )}
                     </div>
                     <p className="break-words text-sm">{c.body}</p>
@@ -203,7 +211,7 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
               ))}
             </ul>
             <form onSubmit={postComment} className="mt-2 flex gap-2">
-              <input value={text} maxLength={500} onChange={e => setText(e.target.value)} placeholder="Add a comment…" className="input !py-2" />
+              <input value={text} maxLength={500} onChange={e => setText(e.target.value)} placeholder="Add a comment…" aria-label="Add a comment" className="input !py-2" />
               <button disabled={busy || !text.trim()} className="btn !py-2 !text-sm shrink-0">Post</button>
             </form>
           </div>
@@ -213,15 +221,15 @@ export default function GroupDish({ d, me, names, isOwner, onChanged }) {
             <div className="border-t pt-3" style={{ borderColor: 'var(--line)' }}>
               {editing ? (
                 <form onSubmit={saveDish} className="flex flex-wrap gap-2">
-                  <input value={en} onChange={e => setEn(e.target.value)} placeholder="Dish name" className="input !py-2 flex-1" />
+                  <input value={en} onChange={e => setEn(e.target.value)} placeholder="Dish name" aria-label="Dish name" className="input !py-2 flex-1" maxLength={200} />
                   <input {...priceProps} value={ep} onChange={e => setEp(priceInput(e.target.value))} placeholder="₹" className="input !py-2 !w-24" />
                   <button disabled={busy} className="btn btn-pri !py-2 !text-sm">Save</button>
                   <button type="button" onClick={() => setEditing(false)} className="btn !py-2 !text-sm">Cancel</button>
                 </form>
               ) : (
                 <div className="flex gap-4 text-sm font-medium">
-                  <button onClick={() => setEditing(true)} style={{ color: 'var(--pri)' }}>Edit name / price</button>
-                  <button onClick={deleteDish} style={{ color: 'var(--bad)' }}>Delete dish</button>
+                  <button onClick={() => setEditing(true)} className="hit" style={{ color: 'var(--pri)' }}>Edit name / price</button>
+                  <button onClick={deleteDish} className="hit" style={{ color: 'var(--bad)' }}>Delete dish</button>
                 </div>
               )}
             </div>

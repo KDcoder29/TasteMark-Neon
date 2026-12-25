@@ -142,46 +142,46 @@ export default function Login({ onSession }) {
           <form onSubmit={submit} className="space-y-2.5">
             {forgot ? (
               <div>
-                <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }}>Username or email</label>
-                <input required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Username or you@example.com"
+                <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }} htmlFor="login-forgot">Username or email</label>
+                <input id="login-forgot" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Username or you@example.com"
                   value={identity} onChange={e => setIdentity(e.target.value)} className="input" />
               </div>
             ) : isSignup ? (
               <>
                 <div>
-                  <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }}>Username</label>
-                  <input required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="3-20 letters, numbers, _ or ."
+                  <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }} htmlFor="login-username">Username</label>
+                  <input id="login-username" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="3-20 letters, numbers, _ or ."
                     value={username} onChange={e => setUsername(e.target.value.replace(/\s/g, ''))} className="input" maxLength={20} />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }}>Email</label>
-                  <input type="email" required autoComplete="email" placeholder="you@example.com" value={email}
+                  <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }} htmlFor="login-email">Email</label>
+                  <input id="login-email" type="email" required autoComplete="email" placeholder="you@example.com" value={email}
                     onChange={e => setEmail(e.target.value)} className="input" />
                 </div>
               </>
             ) : (
               <div>
-                <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }}>Username or email</label>
-                <input required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Username or you@example.com"
+                <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }} htmlFor="login-identity">Username or email</label>
+                <input id="login-identity" required autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Username or you@example.com"
                   value={identity} onChange={e => setIdentity(e.target.value)} className="input" />
               </div>
             )}
             {!forgot && <div>
-              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }}>Password</label>
+              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--mute)' }} htmlFor="login-password">Password</label>
               <div className="relative">
-                <input type={show ? 'text' : 'password'} required minLength={6}
+                <input id="login-password" type={show ? 'text' : 'password'} required minLength={6}
                   autoComplete={isSignup ? 'new-password' : 'current-password'}
                   placeholder={isSignup ? 'At least 6 characters' : 'Your password'} value={password}
                   onChange={e => setPassword(e.target.value)} className="input !pr-16" />
-                <button type="button" onClick={() => setShow(!show)}
+                <button type="button" onClick={() => setShow(!show)} aria-pressed={show} aria-label={show ? 'Hide password' : 'Show password'}
                   className="tbtn absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold" style={{ color: 'var(--pri)' }}>
                   {show ? 'Hide' : 'Show'}</button>
               </div>
               {!isSignup && <div className="mt-1.5 text-right"><button type="button" className="tbtn text-xs font-semibold" style={{ color: 'var(--pri)' }}
                 onClick={() => { setForgot(true); setError(''); setInfo('') }}>Forgot password?</button></div>}
             </div>}
-            {error && <p className="fade rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--errbg)', color: 'var(--bad)' }}>{error}</p>}
-            {info && <p className="fade rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--okbg)', color: 'var(--ok)' }}>{info}</p>}
+            {error && <p role="alert" className="fade rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--errbg)', color: 'var(--bad)' }}>{error}</p>}
+            {info && <p role="status" className="fade rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--okbg)', color: 'var(--ok)' }}>{info}</p>}
             <button disabled={!!busy} className="btn btn-pri w-full !mt-4">{label.main}</button>
           </form>
           {forgot ? (

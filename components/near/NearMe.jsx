@@ -24,6 +24,7 @@ import { nearbyGuess, nudgeDismissed, dismissNudge, nudgeKey } from '@/lib/hereN
 const HINT = 'bm.fixhint'                // how many were waiting when the quiet line was hidden
 const ALL = 'All'
 const INDIA = { lat: 20.59, lng: 78.96 }
+const store = () => { try { return window.localStorage } catch { return null } }   // blocked storage: nothing remembered
 
 const HELP = {
   denied: 'Location is off for BiteMark, so there are no distances. Allow it in your browser’s site settings to sort by what’s nearest.',
@@ -67,7 +68,7 @@ export default function NearMe({ places, wishlist, names = {}, uid, group = null
   const touched = useRef(false)                    // only a real swipe on the rail may select, not its first paint
   const ready = useLocationReady()
   const [hiddenAt, setHiddenAt] = useState(() => { try { const v = localStorage.getItem(HINT); return v == null ? null : +v } catch { return null } })
-  const [no, setNo] = useState(() => nudgeDismissed(localStorage))
+  const [no, setNo] = useState(() => nudgeDismissed(store()))
   const [saving, setSaving] = useState(false)
   const [saveErr, setSaveErr] = useState('')
   const hideHint = () => { setHiddenAt(toFix); try { localStorage.setItem(HINT, String(toFix)) } catch {} }
@@ -103,7 +104,7 @@ export default function NearMe({ places, wishlist, names = {}, uid, group = null
   // standing at a place that only has an area-level position? offer your spot as its exact one
   const guess = useMemo(() => nearbyGuess(
     [...places.map(p => ({ ...p, kind: 'place' })), ...wishlist.map(w => ({ ...w, kind: 'wish' }))].filter(canEdit), me, no), [places, wishlist, me, no])
-  const notNow = () => { dismissNudge(localStorage, nudgeKey(guess)); setNo(nudgeDismissed(localStorage)); setSaveErr('') }
+  const notNow = () => { dismissNudge(store(), nudgeKey(guess)); setNo(nudgeDismissed(store())); setSaveErr('') }
   async function saveHere() {
     setSaving(true); setSaveErr('')
     const { data, error } = await supabase.from(guess.kind === 'place' ? 'places' : 'wishlist')
@@ -248,7 +249,7 @@ export default function NearMe({ places, wishlist, names = {}, uid, group = null
     <p className="nearhint">
       <span>{missing} {missing === 1 ? 'place has' : 'places have'} no location yet, so {missing === 1 ? 'it isn’t' : 'they aren’t'} shown here.</span>
       <button type="button" className="tbtn font-semibold" style={{ color: 'var(--pri)' }} onClick={onFix}>Add them</button>
-      <button type="button" className="ghost ml-auto grid h-7 w-7 shrink-0 place-items-center rounded-full" onClick={hideHint} aria-label="Hide this hint"><Icon name="x" size={14} /></button>
+      <button type="button" className="iconbtn ghost ml-auto" onClick={hideHint} aria-label="Hide this hint"><Icon name="x" size={14} /></button>
     </p>
   )
 
@@ -440,7 +441,7 @@ function NearCard({ x, index = 0, onOpenPlace, onClose, trip = null, pop = false
         {pick
           ? <button type="button" className={`btn !px-3.5 !py-1.5 !text-sm ${pick.num ? 'btn-pri' : ''}`} onClick={pick.on}>{pick.num ? `Added · ${pick.num}` : 'Add to route'}</button>
           : x.kind === 'place' && <button type="button" className="btn !px-3.5 !py-1.5 !text-sm" onClick={() => onOpenPlace(x.id)}>Details</button>}
-        {onClose && <button type="button" className="ghost ml-auto grid h-8 w-8 place-items-center rounded-full" style={mute} onClick={onClose} aria-label="Close"><Icon name="x" size={16} /></button>}
+        {onClose && <button type="button" className="iconbtn ghost ml-auto" style={mute} onClick={onClose} aria-label="Close"><Icon name="x" size={16} /></button>}
       </div>
     </article>
   )

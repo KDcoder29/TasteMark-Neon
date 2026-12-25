@@ -15,7 +15,7 @@ Everything server-side: Neon Postgres (schema, RLS, RPCs, triggers), Neon Auth, 
 | Scripts | One-off Node jobs. They connect directly with `pg`. | `scripts/*.mjs` |
 
 ### Tables
-`profiles`, `groups`, `group_members`, `places`, `dishes`, `dish_ratings`, `dish_reactions`, `dish_comments`, `wishlist`, `group_activity`.
+`profiles`, `groups`, `group_members`, `places`, `dishes`, `dish_ratings`, `dish_reactions`, `dish_comments`, `wishlist` (with `try_dishes` once its 2026-12-25 migration runs), `group_activity`, `bill_photos`.
 - A row with `group_id = null` is personal (only its owner can see it). A row with a `group_id` is shared with that group's members.
 - In a group, each member's rating of a dish is a row in `dish_ratings` (one per person per dish). The frontend averages them.
 - `group_activity` is written **only** by the triggers `log_dish_added`, `log_rating_added` and `log_comment_added`.
@@ -45,7 +45,9 @@ Everything server-side: Neon Postgres (schema, RLS, RPCs, triggers), Neon Auth, 
   - The "comment required" rule is enforced only in the UI. `dishes.note` is still nullable in the database.
 
 ## Open items / known gaps
-- ⚠️ **`lat` / `lng` columns are missing from `db/neon-schema.sql`.** The Maps code writes `places.lat/lng` and `wishlist.lat/lng`. Need to confirm whether they were added by hand in Neon. Either way, the migration belongs in the schema file.
+- ~~`lat` / `lng` columns missing from `db/neon-schema.sql`~~: added as section 11 on 2026-12-25 (they are live).
+- **To run (2026-12-25):** `db/migrations/2026-12-25-wishlist-try-dishes.sql`, then `db/migrations/2026-12-25-data-guards.sql` (any order; both safe to re-run).
+- **Open (2026-12-25):** `/api/auth-lookup` gives out emails by username (see the 2026-12-25 entry).
 - `scripts/geocode-backfill.mjs` exists (use `--dry` or `--force`). Not yet confirmed whether it has been run.
 
 ## Branches
@@ -54,6 +56,7 @@ Everything server-side: Neon Postgres (schema, RLS, RPCs, triggers), Neon Auth, 
 - `BiteMark/Bill_Scan` (from `origin/main`): bill scanning (in progress).
 
 ## Session log
+- 2026-12-25: Full review on `BiteMark/Wishlist_Review`: two migrations written and verified on temp tables, **not applied** (the user runs them); Next.js 16.4.6; headers; maps-resolve timeout. Only read-only queries ran against the live database, plus temp-table tests that were rolled back.
 - 2026-10-25: Onboarding session. Read the codebase and started these docs. No code changes yet.
 - 2026-10-25: Bill scan (`BiteMark/Bill_Scan`) shipped with no backend changes. Playwright wrote one test place to the live Neon DB and deleted it through the UI.
   - There is no separate test or staging database. Any end-to-end save test writes to production, so always clean up afterwards.
@@ -145,3 +148,25 @@ Everything server-side: Neon Postgres (schema, RLS, RPCs, triggers), Neon Auth, 
   - Until then the app saves places without the number (`lib/mapsSave.js` retries without `phone` on "column not found") and says so.
 - No free data source has Indian restaurants' numbers. OpenStreetMap had 1 in 77 of the demo places, and Google's Places API needs billing. So the number comes from the user pasting it from Google Maps; there is no server-side lookup.
 
+### 2026-12-25: Full review (frontend, backend, database: two passes each) and Want to try dishes (branch `BiteMark/Wishlist_Review`)
+- **Migration `db/migrations/2026-12-25-wishlist-try-dishes.sql`** (also `db/neon-schema.sql` section 12): `wishlist.try_dishes jsonb not null default '[]'`, a list of `{ name, price | null }` (dishes to try; "We went" turns them into dish rows).
+  - A check keeps that shape, because the Data API takes any JSON: an array, at most 50 items and 8 KB, each with a non-empty string name and a price that is null or 0..99999 (a `case`, so a non-array never reaches `jsonb_array_length`; `jsonb_path_exists` is immutable, so a check may use it).
+  - Verified on a session-only temp copy of `wishlist` in a rolled-back transaction: runs twice, refuses `[{"name":""}]`, `{"a":1}` and a text price, accepts the app's exact payload, default `[]`.
+  - **STATUS: not applied. The user runs it** (SQL Editor; it ends with `notify pgrst`). Until then the app saves wishes without the dishes and says so.
+- **Migration `db/migrations/2026-12-25-data-guards.sql`** (also section 13), changes no data:
+  - Size and value caps the forms keep too: place name 1..120, city ≤ 120, area ≤ 300, directions ≤ 2000; dish name 1..200, note ≤ 2000, price 0..99999, Order again only yes / maybe / no; wish city / area / note ≤ 120 / 300 / 1000; rating note ≤ 2000; display name ≤ 80 (ensure_profile may use an email's first part, up to 64).
+  - `keep_row_owner()` triggers: an update can't change who added a row (`user_id`), a place's or wish's space (`group_id`), or a dish's place (`place_id`). **Why:** the update rules say who may edit, not what; the person who added a group place could move it, with everyone's dishes and ratings, into their Personal journal, and a dish could be moved under a place its author can't see. The app never changes these columns; deletes and cascades aren't updates.
+  - Checked against the live data (longest place name 32, comment 187, prices 10..1500, no odd Order again values) and against the demo seed (all 72 + 5 places fit, so `reset_demo` keeps working). Run over a temp copy of every live row, twice; normal edits, "We went" and deletes pass, the moves and bad values are refused.
+  - **STATUS: not applied. The user runs it.** No app change depends on it.
+- **`db/neon-schema.sql` was missing the exact-location columns** (lat / lng / loc_source, live since 2026-10-28): added as section 11, so the file again builds what production has.
+- **Live database read (read-only transaction) during the review:** 232 places, 703 dishes, 23 wishes, 4 groups, 3 bills; every table has RLS; the live policies match the schema file; the anonymous role has no grants; every security-definer function pins `search_path`; owner tools check the owner.
+- **API and config:**
+  - `/api/maps-resolve`: each hop has a 5 s timeout (`AbortSignal.timeout`, tested) so a slow Google answer can't hold the function.
+  - `next.config.mjs`: the security headers from Next's PWA guide (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`; `/sw.js` never cached and with its own CSP) and `poweredByHeader: false`. Checked with curl on `next start`.
+  - **Next.js 16.4.3 → 16.4.6** (patch): `npm audit` listed 16.0.0–16.4.4 for several advisories (`use cache`, image optimizer SVG, Edge runtime cookies). The app uses none of those features, but the patch is free. Build, tests and the browser run pass on it.
+  - `skipUnknownMaps` only skips a column the API says is missing (`could not find … column` / `column … does not exist`); a check rule refusing a value names the column too, and used to be dropped silently as "saved without". Tested.
+  - Probed with bad input: SQL-looking usernames, 40-character names, non-Google, `http:` and look-alike-host links: all refused cleanly. `.env` was never committed; no connection string in the browser bundle.
+- **Open (not changed, the user decides):**
+  - **`/api/auth-lookup?username=` returns any user's email without login.** It is what makes username login work, but it lets anyone collect the users' emails one username at a time. Fix idea: sign in on the server (username + password in, session out) so the email never leaves it, or Neon Auth's own username sign-in if it offers one. Risky to change without testing sign-in on Vercel.
+  - `npm audit`: better-auth (critical / high: OAuth proxy, magic link, phone numbers) arrives inside `@neondatabase/neon-js`; those are auth-server issues, and the auth server here is Neon's hosted Neon Auth, so the fix is Neon's. `@huggingface/transformers` (Craving chat, in the browser) needs a major upgrade to clear its advisory.
+  - The ping (`?ping=1`) and the lookups are public and hit the database, so anyone could keep the free-tier database awake. No rate limit on Vercel without extra services.

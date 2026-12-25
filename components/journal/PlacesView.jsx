@@ -43,7 +43,7 @@ export default function PlacesView() {
             <label className="searchbar">
               <Icon name="search" size={19} style={mute} />
               <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search a dish, place, area or note…" aria-label="Search" />
-              {q && <button onClick={() => setQ('')} aria-label="Clear search" className="ghost grid h-7 w-7 place-items-center rounded-full" style={mute}><Icon name="x" size={15} /></button>}
+              {q && <button onClick={() => setQ('')} aria-label="Clear search" className="iconbtn ghost" style={mute}><Icon name="x" size={15} /></button>}
             </label>
 
             {/* phones: one tidy row + a filter sheet (Zomato / Swiggy pattern) */}
@@ -125,7 +125,7 @@ export default function PlacesView() {
             <div className="rise py-16 text-center">
               <span className="qicon mx-auto mb-4 !h-16 !w-16" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}><Icon name="receipt" size={30} /></span>
               <p className="m-0 text-lg font-bold">{group ? `${group.name} has no places yet` : 'Your journal is empty'}</p>
-              <p className="mx-auto mb-5 mt-1 max-w-xs text-sm" style={mute}>Tap + to scan a bill, say it, or add your first place by hand.</p>
+              <p className="mx-auto mb-5 mt-1 max-w-xs text-sm" style={mute}><span className="mobile-only">Tap +</span><span className="desktop-only">Use Add place</span> to scan a bill, say it, or add your first place by hand.</p>
               <div className="mb-4 flex flex-wrap justify-center gap-2">
                 <button className="btn btn-pri !py-2 !text-sm" onClick={() => onHelp('tour')}><Icon name="play" size={16} /> Play the 1-minute tour</button>
                 <button className="btn !py-2 !text-sm" onClick={() => onHelp('guide')}><Icon name="help" size={16} /> See all features</button>

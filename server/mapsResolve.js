@@ -7,6 +7,7 @@
 import { coordsFromMapsUrl, isShortMapsLink } from '@/lib/geo.js'
 
 const HOPS = 5
+const HOP_MS = 5000
 const GOOGLE = /^(?:[a-z0-9-]+\.)*google\.[a-z]{2,3}(?:\.[a-z]{2})?$/
 
 export const allowedStart = url => isShortMapsLink(url)
@@ -26,7 +27,8 @@ export default async function handler(req, res) {
   let url = start
   try {
     for (let i = 0; i < HOPS && !coordsFromMapsUrl(url); i++) {
-      const r = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (BiteMark link reader)' } })
+      // (a hop that hangs must not hold the function until the platform kills it)
+      const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(HOP_MS), headers: { 'User-Agent': 'Mozilla/5.0 (BiteMark link reader)' } })
       const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null
       if (!loc) break
       const next = new URL(loc, url).toString()

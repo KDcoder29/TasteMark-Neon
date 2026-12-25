@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { findGroupPlace, addDishWithRating } from '@/lib/groupApi'
 import { GroupBadge } from '@/components/ui/shared'
 import { skipUnknownMaps } from '@/lib/mapsSave'
+import { locationOf, locationRow } from '@/lib/locationValue'
 
 // Shares one dish (and its place, if the group doesn't have it yet) with a group.
 // The place is shared as ONE card, and your rating is added next to your friends' ratings.
@@ -26,7 +27,9 @@ export default function ShareDish({ me, place, dish, groups, onClose }) {
       if (!match) {
         const row = { name: place.name, city: place.city, area: place.area, directions: place.directions,
           categories: place.categories || [], group_id: target.id }
-        if (place.maps_url) row.maps_url = place.maps_url          // the exact map link travels with it
+        if (place.maps_url) row.maps_url = place.maps_url          // the exact map link, number and spot travel with it
+        if (place.phone) row.phone = place.phone
+        Object.assign(row, locationRow(locationOf(place), false))
         const { data, error: e2 } = await skipUnknownMaps(r => supabase.from('places').insert(r).select('id').single(), row)
         if (e2) throw e2
         match = { id: data.id, dishes: [] }
@@ -81,12 +84,12 @@ export default function ShareDish({ me, place, dish, groups, onClose }) {
           <div>
             <div className="mb-1 flex items-center justify-between">
               <h2 className="text-lg font-bold">Add to group</h2>
-              <button onClick={onClose} className="ghost grid h-8 w-8 place-items-center rounded-full" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
+              <button onClick={onClose} className="iconbtn ghost" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
             </div>
             <p className="mb-4 text-sm" style={mute}>Choose a group for “{dish.name}”.</p>
             {groups.length === 0 ? (
               <p className="rounded-xl px-3 py-4 text-center text-sm" style={{ background: 'var(--bg)', ...mute }}>
-                You're not in any group yet. Use <b>＋ Groups</b> at the top to create or join one.
+                You're not in any group yet. Open <b>Groups</b> to create or join one.
               </p>
             ) : (
               <ul className="space-y-2">

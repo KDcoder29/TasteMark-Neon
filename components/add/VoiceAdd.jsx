@@ -6,8 +6,8 @@ import { parseSpoken } from '@/lib/voiceParse'
 const EXAMPLE = '“Sankalp, masala dosa, 180 rupees, 5 stars, crispy”'
 
 // "Say it": speak the place and dishes; they fill the form for you to check (nothing is saved here).
-// auto = start listening as soon as it appears (chosen from the + menu).
-export default function VoiceAdd({ auto = false, knownPlaces = [], onResult }) {
+// auto = start listening as soon as it appears (chosen from the + menu). example = the sample sentence shown.
+export default function VoiceAdd({ auto = false, knownPlaces = [], onResult, example = EXAMPLE }) {
   const [state, setState] = useState(auto ? 'listening' : 'idle')   // idle | listening | done | error
   const [heard, setHeard] = useState({ pieces: [], live: '' })
   const [msg, setMsg] = useState('')
@@ -26,7 +26,7 @@ export default function VoiceAdd({ auto = false, knownPlaces = [], onResult }) {
         rec.current = null
         const r = parseSpoken(pieces, knownPlaces)
         if (!r.place && !r.dishes.length) {          // keep a more specific error (e.g. mic blocked)
-          setMsg(m => m || `Didn't catch a dish. Try again, for example: ${EXAMPLE}`)
+          setMsg(m => m || `Didn't catch a dish. Try again, for example: ${example}`)
           setState('error')
           return
         }
@@ -65,7 +65,7 @@ export default function VoiceAdd({ auto = false, knownPlaces = [], onResult }) {
           ) : (
             <>
               <div className="text-sm font-semibold">{state === 'done' ? 'Say more' : 'Say it instead of typing'}</div>
-              <p className="m-0 mt-0.5 text-xs" style={mute}>{state === 'done' ? 'Add another dish the same way.' : EXAMPLE}</p>
+              <p className="m-0 mt-0.5 text-xs" style={mute}>{state === 'done' ? 'Add another dish the same way.' : example}</p>
             </>
           )}
         </div>
