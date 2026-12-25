@@ -41,7 +41,7 @@ function Box({ d, leaving = false, close }) {
   return (
     <div className={`dlg-scrim ${leaving ? 'out' : ''}`} onMouseDown={e => e.target === e.currentTarget && dismiss()}>
       <div className={`dlg ${leaving ? 'out' : ''}`} role={confirm ? 'alertdialog' : 'dialog'} aria-modal="true"
-        aria-labelledby={`dlg-t${d.id}`} aria-describedby={`dlg-m${d.id}`}>
+        aria-labelledby={`dlg-t${d.id}`} aria-describedby={d.message ? `dlg-m${d.id}` : undefined}>
         <span className={`dlg-icon ${d.danger ? 'danger' : ''}`} style={tint}><Icon name={icon} size={22} stroke={2.2} /></span>
         <h2 id={`dlg-t${d.id}`} className="m-0 mt-3 text-[17px] font-bold leading-snug">{d.title || (confirm ? 'Are you sure?' : 'Something went wrong')}</h2>
         {d.message && <p id={`dlg-m${d.id}`} className="m-0 mt-1.5 text-[14.5px] leading-relaxed" style={{ color: 'var(--mute)' }}>{d.message}</p>}

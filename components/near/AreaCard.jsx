@@ -18,7 +18,7 @@ export default function AreaCard({ summary, onZoom, onShow, onClose }) {
       <div className="mt-2.5 flex items-center gap-2">
         <button type="button" className="btn btn-pri !px-3.5 !py-1.5 !text-sm" onClick={onZoom}>Zoom in</button>
         <button type="button" className="btn !px-3.5 !py-1.5 !text-sm" onClick={onShow}>Show these</button>
-        <button type="button" className="ghost ml-auto grid h-8 w-8 place-items-center rounded-full" style={{ color: 'var(--mute)' }} onClick={onClose} aria-label="Close"><Icon name="x" size={16} /></button>
+        <button type="button" className="iconbtn ghost ml-auto" style={{ color: 'var(--mute)' }} onClick={onClose} aria-label="Close"><Icon name="x" size={16} /></button>
       </div>
     </section>
   )

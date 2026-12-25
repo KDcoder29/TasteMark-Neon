@@ -48,22 +48,22 @@ function Panel({ photos, onClose, onDelete }) {
         </button>
         {n > 1 && (
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => go(-1)} aria-label="Previous bill" className="grid h-8 w-8 place-items-center rounded-full text-lg" style={glass}>‹</button>
+            <button type="button" onClick={() => go(-1)} aria-label="Previous bill" className="iconbtn text-lg" style={glass}>‹</button>
             <span className="min-w-14 text-center font-semibold tabular-nums">{at + 1} of {n}</span>
-            <button type="button" onClick={() => go(1)} aria-label="Next bill" className="grid h-8 w-8 place-items-center rounded-full text-lg" style={glass}>›</button>
+            <button type="button" onClick={() => go(1)} aria-label="Next bill" className="iconbtn text-lg" style={glass}>›</button>
           </div>
         )}
         <div className="flex items-center gap-2">
           {onDelete && photo.canDelete && (
             <button type="button" onClick={remove} aria-label="Delete this bill"
-              className="grid h-9 w-9 place-items-center rounded-full disabled:opacity-50" style={glass}>
+              className="iconbtn disabled:opacity-50" style={glass}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
               </svg>
             </button>
           )}
           <button type="button" onClick={onClose} aria-label="Close bill photo" autoFocus
-            className="grid h-9 w-9 place-items-center rounded-full text-xl" style={glass}>×</button>
+            className="iconbtn text-xl" style={glass}>×</button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-3" onMouseDown={e => e.target === e.currentTarget && onClose()}>

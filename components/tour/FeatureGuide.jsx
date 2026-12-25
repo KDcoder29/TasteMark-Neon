@@ -21,7 +21,7 @@ export default function FeatureGuide({ onClose, onTour, onVideo, onTry }) {
         <div className="grabber" />
         <div className="flex items-center justify-between px-5 pb-2 pt-2 lg:pt-6">
           <h2 className="m-0 text-lg font-bold">How BiteMark works</h2>
-          <button onClick={onClose} aria-label="Close" className="ghost grid h-9 w-9 place-items-center rounded-full" style={mute}><Icon name="x" size={18} /></button>
+          <button onClick={onClose} aria-label="Close" className="iconbtn ghost" style={mute}><Icon name="x" size={18} /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-8">

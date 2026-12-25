@@ -58,3 +58,17 @@ describe('GET /api/maps-resolve', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 })
+
+describe('a slow Google answer', () => {
+  test('each hop carries a time limit, and running out of time is a 502 (not a function left hanging)', async () => {
+    const fetch = vi.fn(async (url, opts) => {
+      expect(opts.signal).toBeInstanceOf(AbortSignal)
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+    })
+    vi.stubGlobal('fetch', fetch)
+    const r = res()
+    await handler({ query: { url: 'https://maps.app.goo.gl/abc' } }, r)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(r.code).toBe(502)
+  })
+})

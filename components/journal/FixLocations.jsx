@@ -75,7 +75,7 @@ export default function FixLocations({ places, onClose, onSaved }) {
       <div className="mapsheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-3">
           <h2 className="m-0 text-lg font-bold">{title} {p && !single && <span className="text-sm font-semibold" style={mute}>· {i + 1} of {queue.length}</span>}</h2>
-          <button type="button" onClick={leave} aria-label="Close" className="ghost grid h-9 w-9 place-items-center rounded-full" style={mute}><Icon name="x" size={18} /></button>
+          <button type="button" onClick={leave} aria-label="Close" className="iconbtn ghost" style={mute}><Icon name="x" size={18} /></button>
         </div>
         {p ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4">

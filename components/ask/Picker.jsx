@@ -80,13 +80,13 @@ export default function Picker({ places, wishlist, group, onClose }) {
       <div className="sheet w-full max-w-sm rounded-3xl p-5 shadow-2xl" style={{ background: 'var(--surface)' }}>
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-lg font-bold">{group ? 'Where should we eat?' : 'Where should I eat?'}</h2>
-          <button onClick={onClose} className="ghost grid h-8 w-8 place-items-center rounded-full" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
+          <button onClick={onClose} className="iconbtn ghost" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
         </div>
         <p className="mb-4 text-sm" style={mute}>Can't decide? Set what you're in the mood for and let it choose.</p>
 
-        <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl p-1" style={{ background: 'var(--head)' }}>
+        <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl p-1" style={{ background: 'var(--head)' }} role="radiogroup" aria-label="Pick from">
           {sources.map(([k, l]) => (
-            <button key={k} onClick={() => { setSrc(k); setShown(null) }} className="rounded-lg px-2 py-1.5 text-sm font-semibold transition"
+            <button key={k} role="radio" aria-checked={src === k} onClick={() => { setSrc(k); setShown(null) }} className="rounded-lg px-2 py-1.5 text-sm font-semibold transition"
               style={src === k ? { background: 'var(--surface)', color: 'var(--ink)', boxShadow: '0 1px 3px #0f172a1f' } : mute}>{l}</button>
           ))}
         </div>
@@ -114,7 +114,7 @@ export default function Picker({ places, wishlist, group, onClose }) {
           ) : shown ? (
             <div className="fade text-left">
               <div className="mb-1 flex items-center gap-2">
-                <span className={`pill ${shown.kind === 'wish' ? '' : 'pill-ok'}`}>{shown.kind === 'wish' ? 'From your wishlist' : 'A favorite'}</span>
+                <span className={`pill ${shown.kind === 'wish' ? '' : 'pill-ok'}`}>{shown.kind === 'wish' ? 'From Want to try' : 'A favorite'}</span>
               </div>
               <div className="text-xl font-bold leading-snug">{shown.name}</div>
               <div className="flex items-center justify-between gap-2 text-sm" style={mute}>

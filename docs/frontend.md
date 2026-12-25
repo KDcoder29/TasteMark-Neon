@@ -43,7 +43,7 @@ Outside these: `app/` (Next.js routes and API routes), `server/` (API logic + te
 |---|---|
 | `AppProvider.jsx` + `Shell.jsx` (was `App.jsx`) | Auth session, theme, space switcher (Personal / each group, by address). Polls group membership every 15s. Shell = sidebar, bottom bar, app sheets. |
 | `SpaceProvider.jsx` + `PlacesView` / `WishlistView` / `NearView` / `ActivityView` (was `Journal.jsx`) | One space's data (loaded once per space), filters/sort, overlays; each view is its own route. |
-| `PlaceForm.jsx`, `DishForm.jsx` | Add/edit a place with its dishes. In groups, add a dish together with your own rating. |
+| `PlaceForm.jsx`, `DishForm.jsx` | Add/edit a place with its dishes, and (with `wish`) add/edit a Want to try entry with its dishes to try. In groups, add a dish together with your own rating. |
 | `ShareDish.jsx`, `groupApi.js` | Copy a personal dish into a group. A group has one card per place (matched by name + city), and your rating is added to it. |
 | `GroupDish.jsx` | A dish inside a group: average rating, your rating, reactions, comments. |
 | `Wishlist.jsx`, `Activity.jsx`, `Picker.jsx`, `CravingChat.jsx` (+`craving.js`) | The features with the same names. |
@@ -53,6 +53,46 @@ Outside these: `app/` (Next.js routes and API routes), `server/` (API logic + te
 | `Login.jsx`, `ResetPassword.jsx`, `ChangePassword.jsx`, `authApi.js` | Login with username or email, sign-up, password reset and change. |
 
 ## Decision log
+- **2026-12-25 - Want to try uses the Add place form; button model; full review** (branch `BiteMark/Wishlist_Review`, cut from `main`). Kandarp: the add-to-wishlist form should be "same as adding an item, but fields non mandatory"; research a UI model for every button; small theme changes allowed; review frontend, backend and database twice each; Claude may push and merge to main for this request.
+  - **Want to try form = `PlaceForm` with `wish`** (`components/add/PlaceForm.jsx`). The inline card form in `Wishlist.jsx` is gone; `SpaceProvider` draws it as a drawer (`setWishing({})`, `{ prefill }` from a shared place, `{ item }` to edit).
+    - Same layout as Add place: Save to (Personal / groups), Say it (its own example line), name, city, area, category, exact location, phone. Only the **name** is required (marked *, the rest unmarked, NN/g: mark the rare kind).
+    - "Why try it?" replaces Directions (it is `wishlist.note`). No bill scan: there is no bill before a visit.
+    - **Dishes to try** (optional): name + price, no stars or comment yet. Saved as `wishlist.try_dishes` (`tryDishesRow`); **We went** turns them into the visit's dish rows to rate (`dishesFromWish`, WishlistView prefill `dishes`). Cards show "To try: Masala dosa ₹180, Filter coffee".
+    - **Edit** (pencil) on each card for the adder or the group owner (`canEditWish`); the update checks a row came back (an RLS refusal is not an error).
+    - Duplicate hints from your own data: a wish whose name is already on the list, or already in the journal, says so (`sameNamed`). In Add place, typing (not only saying) a journal place's name now offers "Add dishes there".
+    - **+ menu → Save a place to try** (`AddMenu`, `pickAdd({ wish: true })` switches to Want to try). Saving into another space (Save to) shows "Saved to Want to try in X · Open" (`savedElsewhere`, also for places).
+    - Unsaved-changes scope stays `wishForm`. Rules + tests: `wishFormError`, `tryDishesRow`, `dishesFromWish`, `sameNamed`, `areaSuggestions` (`lib/placeRules.js`).
+    - **Until `db/migrations/2026-12-25-wishlist-try-dishes.sql` runs**, saves with dishes say "Saved without the dishes to try" (`skipUnknownMaps`). Checked: the live save falls back; with the column simulated (Playwright route), the payload, the card line and We went's dish rows all work, and the migration accepts that exact JSON (temp-table run).
+  - **The button model** (research: Apple HIG 44 pt targets and "one or two prominent buttons per view", Material 3 filled / tonal / outlined / text, WCAG 2.2 2.5.8 24 px minimum, NN/g undo over confirm for reversible actions, Baymard on marking fields):
+
+    | Kind | Class | Use |
+    |---|---|---|
+    | Filled | `btn btn-pri` | the one main action of a screen (Save, We went, Pick for me) |
+    | Saffron | `btn btn-accent` | Add place only (laptop header); text is dark brown |
+    | Tonal | `btn btn-tonal` | the suggested next step inside a section (Find on Google Maps, then Paste link) |
+    | Outlined | `btn` | other actions (Maps, Call, Cancel) |
+    | Text | `tbtn` / plain + `hit` | low emphasis (+ Add another dish, Remove dish, Edit name / price) |
+    | Destructive | `btn-danger-soft` to start (Delete, Remove mine), `btn-danger` only in the confirm box | |
+    | Icon | `iconbtn` (+ `ghost`) | close, edit, remove: a 36 px circle that answers taps over 44 px |
+
+    - `.iconbtn` and `.hit` grow the tap area with `::after`, never the layout (18 files moved to `.iconbtn`). Keep 8 px between icon buttons, or their reach overlaps (the Wish card's pencil and trash).
+    - Hover styles only where a real pointer exists (`@media (hover:hover)`): a tap no longer leaves a card lifted or a border green on phones.
+    - Disabled shows `not-allowed`; a busy button sets `aria-busy` (`progress` cursor).
+    - **Gotcha:** our unlayered rules in `globals.css` beat every Tailwind utility (Tailwind 4 puts utilities in a layer). So `.tbtn ml-auto` never moved right (fixed with `!ml-auto`), and new helper classes must not set font, margin or padding.
+  - **Theme bits** (not the theme): `--faint` darker (#68736e / dark #87938c: 4.9:1 and 5.4:1, was 3.1 and 4.2) so nav labels, section heads and placeholders pass AA. Text on saffron is dark brown (`--on-accent-text` #2b1205, 5.8:1; white was 3.05). The + icon stays white in light mode (icons need 3:1) and turns dark brown in dark mode (white was 2.6). The phone's status bar now matches the top bar (`theme-color` #ffffff / #161c19, set by AppProvider on toggle); the splash stays cream.
+  - **Wish cards:** Edit / Remove moved next to the name, and categories follow the area ("Alkapuri, Vadodara · Cafe", like place cards), so We went, Maps and Call fit one row on a 3-column laptop grid.
+  - **Review findings fixed (frontend, 2 passes):**
+    - **Groups sheet re-fetched members and names without end** (about 3 a second while open): its effect depended on a list rebuilt every render. Keyed on the group ids (17 requests in 5 s before, 1 after, production build).
+    - Filter sheet: the option rows were a component defined inside render, so every pick re-created them and keyboard focus was lost. Hoisted. The "(on)" mark is now screen-reader text.
+    - Login: labels tied to their inputs; errors are `role="alert"`; Show / Hide password says what it does. Change password: `autocomplete="new-password"` on the new fields (a password manager filled the current one in). Reset password: same.
+    - Group dish: `aria-expanded`, reactions say pressed and count and show at once (put back if the save fails), labelled comment box, Remove mine is the soft danger style.
+    - Picker sources are a radio group; "From Want to try" (was "wishlist"). Activity says "from Want to try".
+    - Near me read `localStorage` without a guard (a browser that blocks storage crashed the screen).
+    - Dialogs no longer point `aria-describedby` at a message that isn't there.
+    - Data-driven touches: the Area box suggests the areas you already use in that city (`areaSuggestions`, so Near me groups them the same way); Activity lines about a place in the group open it; sharing a dish to a group now carries its phone and exact spot too.
+    - Form length limits now match the new database caps (`maxLength`), and a too-long name from a bill or voice gets a plain message.
+    - Empty journal on a laptop says "Use Add place" (there is no + there).
+  - **Checked:** 566 tests; `next build` (Next 16.4.6); Playwright on the production build at 390 and 1280, light and dark: username login (wrong password announced), Add place with the duplicate offer and area suggestions, add / find / edit / delete a place, filters (focus kept), picker, a group place (expand, reaction at once and after reload), Activity → place, Groups sheet requests, Want to try add / edit / We went / + menu / Save to a group with its notice, unsaved prompt, Near me opens, theme colour. Test rows cleaned up (none left). The headless browser doesn't advance CSS transitions, so screenshots right after a theme switch look half-light; with transitions off every colour is right.
 - **2026-11-03 - Bill scan also reads the restaurant name** (branch `BiteMark/Bill_Restaurant_Name`). Kandarp: find the name from "the bold title, bigger font, written separately on top, italic, etc."
   - **Reader** (`lib/billOcr.js` `readBillText`) now returns `{ text, lines, width }`.
     - Each line comes with its box from Tesseract's `blocks` output (`linesOf`) and its **ink**: the share of dark pixels (`inkRatio`). Bold print has thicker strokes.
@@ -153,13 +193,13 @@ Outside these: `app/` (Next.js routes and API routes), `server/` (API logic + te
     |---|---|---|
     | `placeForm` | Add / Edit place | fields, dishes, tags, pin, Save-to; a scanned bill or spoken dishes count too |
     | `dishForm` | Add dish | any field |
-    | `wishForm` | Want to try add form | any field; Continue without saving also empties it |
+    | `wishForm` | Want to try form (add / edit; the Add place drawer since 2026-12-25) | any field, dishes to try |
     | `groups` | Groups sheet | new group name, invite code, your name in groups; Save creates, joins or renames (its Open buttons ask too) |
     | `place` | place sheet | a group dish's unsaved rating / note, a comment being typed, a name / price edit; Save saves each in turn |
     | `fixLocations` | Fix locations | a pin found but not saved |
     | `password` | Change password | half-filled fields |
 
-  - **Not covered:** search, filters, Craving, login. Switching tabs while the inline Want to try form has text also isn't asked; the tab links aren't guarded.
+  - **Not covered:** search, filters, Craving, login. (The inline Want to try form that tab links could leave unasked is gone: since 2026-12-25 it is a drawer like Add place.)
 - **2026-11-01 - Opening a group or a place no longer waits on the US server** (branch `BiteMark/Groups_Speed`). Kandarp reported that after login, tapping a group didn't even show its name for 6–7 s.
   - **Cause** (measured on bitemark-chi.vercel.app):
     - every `/g/<id>/…` and `/places/<id>` address was rendered by a server function in iad1 (US);
@@ -318,6 +358,9 @@ Outside these: `app/` (Next.js routes and API routes), `server/` (API logic + te
   - The place form re-geocodes only when area or city changes.
 
 ## Open items / known issues (noticed during onboarding, not yet fixed)
+- **(review 2026-12-25)** Any group member may edit any group wish through the Data API (the rules let every member mark one visited); the app offers Edit only to the adder and the owner. Tighten in the database if it matters (only `went_at` for others).
+- **(review 2026-12-25)** Toasts with Undo hide after 5 s and don't pause on focus or hover (WCAG 2.2.1); the item can still be added again.
+- **(review 2026-12-25)** Not redesigned, only checked: Near me's internals, the tour, the install page.
 - `MapView.jsx`: the marker effect depends on `pinned` and `wishPinned`. Both arrays are rebuilt on every render, so the effect re-runs and calls `fitBounds` each time. Any re-render (for example the "Locating…" state) can reset the user's pan/zoom. Fix by wrapping the arrays in `useMemo`.
 - **Testing.**
   - `npm test` runs Vitest 5 (`*.test.js` next to the source files). Write tests first.
@@ -348,6 +391,7 @@ Outside these: `app/` (Next.js routes and API routes), `server/` (API logic + te
 - `BiteMark/Bill_Scan`: bill photo → prefilled dish form (in progress).
 
 ## Session log
+- 2026-12-25: **Want to try form + full review** on `BiteMark/Wishlist_Review` (see the decision log). For this one request Kandarp let Claude commit, push and merge (branch → `dev` → `main`) once the end-to-end run passed.
 - 2026-10-25: Onboarding session. Read the codebase and started these docs. No code changes yet.
 - 2026-10-25: **Bill scan built on `BiteMark/Bill_Scan`.** Not committed; the user commits.
   - 31 unit tests pass and `vite build` passes.

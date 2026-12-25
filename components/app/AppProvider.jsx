@@ -31,6 +31,8 @@ function useTheme() {
   })
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    // the phone's status bar follows the top bar (--surface), in both themes
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#161c19' : '#ffffff')
     try { localStorage.setItem('theme', dark ? 'dark' : 'light') } catch {}
   }, [dark])
   return [dark, setDark]
@@ -310,7 +312,7 @@ export default function AppProvider({ children }) {
   const go = (v, { replace = false } = {}) => { toView(v, replace); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const openAdd = intent => setAddIntent(intent)
   const clearIntent = () => setAddIntent(null)
-  const pickAdd = intent => { setAdding(false); toView('journal', true); setAddIntent(intent) }
+  const pickAdd = intent => { setAdding(false); toView(intent.wish ? 'wishlist' : 'journal', true); setAddIntent(intent) }
   const openSheet = name => {
     if (pathRef.current === '/' + name) return
     sheetInApp.current = true; sheetClosing.current = false

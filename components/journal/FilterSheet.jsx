@@ -5,6 +5,23 @@ import { filterPlaces, activeFilterCount, NO_FILTERS, SORTS } from '@/lib/journa
 import { useSheetDrag } from '@/hooks/useGestures'
 import { useEscape, useScrollLock } from '@/hooks/layers'
 
+// one option row: a radio (pick one) or a checkbox (on/off). Outside FilterSheet: defined inside, it
+// was a new component on every render, so React re-created the rows and keyboard focus was lost.
+const Opt = ({ on, onPick, label, sub, box = false }) => (
+  <button type="button" role={box ? 'checkbox' : 'radio'} aria-checked={on} onClick={onPick}
+    className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition active:scale-[.98]">
+    <span className="grid h-5 w-5 shrink-0 place-items-center transition"
+      style={{ borderRadius: box ? 6 : 99, border: `2px solid ${on ? 'var(--pri)' : 'var(--line)'}`, background: on && box ? 'var(--pri)' : 'transparent' }}>
+      {on && (box ? <Icon name="check" size={12} stroke={3.2} style={{ color: 'var(--on-pri)' }} />
+        : <span className="block h-2.5 w-2.5 rounded-full" style={{ background: 'var(--pri)' }} />)}
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-[15px]" style={{ fontWeight: on ? 700 : 500 }}>{label}</span>
+      {sub && <span className="block text-xs" style={{ color: 'var(--mute)' }}>{sub}</span>}
+    </span>
+  </button>
+)
+
 // Phone filters, the Zomato / Swiggy way: sections on the left, options on the right, and a live
 // "Show N places" so you know what you'll get before applying. Works on a draft; nothing changes
 // behind the sheet until "Show".
@@ -30,22 +47,6 @@ export default function FilterSheet({ places, filters, sort, scale, cities, star
     ['more', 'More', d.again],
   ]
 
-  // one option row: a radio (pick one) or a checkbox (on/off)
-  const Opt = ({ on, onPick, label, sub, box = false }) => (
-    <button type="button" role={box ? 'checkbox' : 'radio'} aria-checked={on} onClick={onPick}
-      className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition active:scale-[.98]">
-      <span className="grid h-5 w-5 shrink-0 place-items-center transition"
-        style={{ borderRadius: box ? 6 : 99, border: `2px solid ${on ? 'var(--pri)' : 'var(--line)'}`, background: on && box ? 'var(--pri)' : 'transparent' }}>
-        {on && (box ? <Icon name="check" size={12} stroke={3.2} style={{ color: 'var(--on-pri)' }} />
-          : <span className="block h-2.5 w-2.5 rounded-full" style={{ background: 'var(--pri)' }} />)}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px]" style={{ fontWeight: on ? 700 : 500 }}>{label}</span>
-        {sub && <span className="block text-xs" style={{ color: 'var(--mute)' }}>{sub}</span>}
-      </span>
-    </button>
-  )
-
   return (
     <>
       <div className="scrim" onMouseDown={onClose} />
@@ -53,7 +54,7 @@ export default function FilterSheet({ places, filters, sort, scale, cities, star
         <div className="grabber" />
         <div className="flex items-center justify-between border-b px-5 pb-3 pt-1" style={{ borderColor: 'var(--line)' }}>
           <h2 className="m-0 text-lg font-extrabold">Filters</h2>
-          <button onClick={onClose} aria-label="Close filters" className="ghost grid h-9 w-9 place-items-center rounded-full" style={{ color: 'var(--mute)' }}>
+          <button onClick={onClose} aria-label="Close filters" className="iconbtn ghost" style={{ color: 'var(--mute)' }}>
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -66,7 +67,7 @@ export default function FilterSheet({ places, filters, sort, scale, cities, star
                 style={tab === k ? { background: 'var(--surface)', color: 'var(--pri)', fontWeight: 700 } : { color: 'var(--ink)', fontWeight: 500 }}>
                 {tab === k && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r" style={{ background: 'var(--pri)' }} />}
                 {l}
-                {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--accent)' }} aria-label="(on)" />}
+                {active && <><span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--accent)' }} aria-hidden="true" /><span className="sr-only"> (on)</span></>}
               </button>
             ))}
           </div>

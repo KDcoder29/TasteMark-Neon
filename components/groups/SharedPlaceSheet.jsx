@@ -51,7 +51,7 @@ export default function SharedPlaceSheet({ data, candidates, loadError, onClose,
         <div className="grabber" />
         <div className="flex items-center justify-between px-5 pb-1 pt-2">
           <h2 className="m-0 text-lg font-bold">Shared from Google Maps</h2>
-          <button onClick={onClose} aria-label="Close" className="ghost grid h-9 w-9 place-items-center rounded-full" style={mute}><Icon name="x" size={18} /></button>
+          <button onClick={onClose} aria-label="Close" className="iconbtn ghost" style={mute}><Icon name="x" size={18} /></button>
         </div>
         <div className="overflow-y-auto px-5 pb-6">
           <p className="m-0 text-[17px] font-bold">{shared.name || 'A place'}</p>

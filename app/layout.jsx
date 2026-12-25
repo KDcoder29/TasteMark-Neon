@@ -14,7 +14,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f3ead8',
+  themeColor: '#ffffff',      // the phone's status bar matches the top bar (AppProvider updates it for dark mode)
 }
 
 const AUTH = process.env.NEXT_PUBLIC_NEON_AUTH_URL

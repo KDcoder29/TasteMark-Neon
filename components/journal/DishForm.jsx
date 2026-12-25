@@ -50,12 +50,12 @@ export default function DishForm({ me, place, onClose, onSaved }) {
       <form onSubmit={save} className="sheet w-full max-w-sm rounded-3xl p-5 shadow-2xl" style={{ background: 'var(--surface)' }}>
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-lg font-bold">Add a dish</h2>
-          <button type="button" onClick={close} className="ghost grid h-8 w-8 place-items-center rounded-full" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
+          <button type="button" onClick={close} className="iconbtn ghost" style={mute} aria-label="Close"><Icon name="x" size={18} /></button>
         </div>
         <p className="mb-4 text-sm" style={mute}>at <b style={{ color: 'var(--ink)' }}>{place.name}</b></p>
 
         <label className={label} style={mute}>Dish name *</label>
-        <input autoFocus list="dishnames" value={f.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Hazelnut cold coffee" className="input mb-1" />
+        <input autoFocus list="dishnames" value={f.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Hazelnut cold coffee" maxLength={200} className="input mb-1" />
         <datalist id="dishnames">{(place.dishes || []).map(d => <option key={d.id} value={d.name} />)}</datalist>
         {existing
           ? <p className="mb-3 text-xs" style={{ color: 'var(--ok)' }}>This dish is already here, so your rating will be added to it.</p>
@@ -74,7 +74,7 @@ export default function DishForm({ me, place, onClose, onSaved }) {
         </div>
         <div className="mb-3"><OrderAgain value={f.order_again} onChange={v => set('order_again', v)} /></div>
 
-        <input value={f.note} onChange={e => set('note', e.target.value)} placeholder="Your take (optional)" className="input mb-4" />
+        <input value={f.note} onChange={e => set('note', e.target.value)} placeholder="Your take (optional)" aria-label="Your take" maxLength={2000} className="input mb-4" />
 
         {error && <p className="fade mb-3 rounded-lg px-3 py-2 text-sm" style={{ background: 'var(--errbg)', color: 'var(--bad)' }}>{error}</p>}
         <button disabled={busy} className="btn btn-pri w-full">{busy ? 'Saving…' : existing ? 'Add my rating' : 'Add dish'}</button>

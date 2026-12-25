@@ -41,13 +41,13 @@ export default function ChangePassword({ onClose }) {
       <form onSubmit={submit} className="sheet w-full max-w-sm rounded-3xl p-5 shadow-2xl" style={{ background: 'var(--surface)' }}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">Change password</h2>
-          <button type="button" onClick={close} className="ghost grid h-8 w-8 place-items-center rounded-full" style={{ color: 'var(--mute)' }} aria-label="Close"><Icon name="x" size={18} /></button>
+          <button type="button" onClick={close} className="iconbtn ghost" style={{ color: 'var(--mute)' }} aria-label="Close"><Icon name="x" size={18} /></button>
         </div>
-        <input type="password" autoFocus required autoComplete="current-password" placeholder="Current password" value={cur} onChange={e => setCur(e.target.value)} className="input mb-3" />
-        <input type="password" required placeholder="New password" value={pw} onChange={e => setPw(e.target.value)} className="input mb-3" />
-        <input type="password" required placeholder="Confirm new password" value={pw2} onChange={e => setPw2(e.target.value)} className="input mb-4" />
+        <input type="password" autoFocus required autoComplete="current-password" placeholder="Current password" aria-label="Current password" value={cur} onChange={e => setCur(e.target.value)} className="input mb-3" />
+        <input type="password" required autoComplete="new-password" placeholder="New password" aria-label="New password" value={pw} onChange={e => setPw(e.target.value)} className="input mb-3" />
+        <input type="password" required autoComplete="new-password" placeholder="Confirm new password" aria-label="Confirm new password" value={pw2} onChange={e => setPw2(e.target.value)} className="input mb-4" />
         {msg.text && (
-          <p className="fade mb-3 rounded-lg px-3 py-2 text-sm"
+          <p className="fade mb-3 rounded-lg px-3 py-2 text-sm" role={msg.type === 'ok' ? 'status' : 'alert'}
             style={msg.type === 'ok' ? { background: 'var(--okbg)', color: 'var(--ok)' } : { background: 'var(--errbg)', color: 'var(--bad)' }}>{msg.text}</p>
         )}
         <button disabled={busy} className="btn btn-pri w-full">{busy ? 'Updating…' : 'Update password'}</button>
